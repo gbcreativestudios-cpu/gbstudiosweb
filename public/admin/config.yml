@@ -8,6 +8,17 @@ backend:
 media_folder: "public/uploads"
 public_folder: "/uploads"
 
+# Custom multi-file uploader (public/admin/multi-upload.js)
+media_library:
+  name: multi-upload
+  config:
+    folder: public/uploads
+    public_folder: /uploads
+    branch: main
+    format: webp        # webp | jpeg | original
+    lossless: true      # no quality loss
+    max_width: 0        # 0 = never resize
+
 publish_mode: simple
 
 collections:
