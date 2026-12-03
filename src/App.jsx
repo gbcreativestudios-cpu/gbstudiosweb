@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useScroll, useTransform, useInView } from 'framer-motion';
 import {
   ArrowRight, ArrowUpRight, Play, X, Menu, Instagram,
-  Twitter, Linkedin, CheckCircle2, ChevronLeft,
+  Twitter, Linkedin, CheckCircle2, ChevronLeft, ChevronRight,
   Sparkles, Star, Quote
 } from 'lucide-react';
 import {
@@ -658,32 +658,153 @@ const TestimonialsMarquee = () => {
 
 // --- DYNAMIC PROJECT PAGE BUILDER ---
 
-const BlockRenderer = ({ block }) => {
+// Every image a block shows, in order. Used both to draw the block and to build
+// the project-wide list the lightbox swipes through, so the indexes always match.
+const getBlockImages = (block) => {
+  switch (block.type) {
+    case 'full-width-image':
+    case 'image': return block.url ? [block.url] : [];
+    case 'two-column-image': return [block.img1, block.img2].filter(Boolean);
+    case 'gallery': return (block.images || []).filter(Boolean);
+    default: return [];
+  }
+};
+
+// Full-screen image viewer: click an image to open it, then swipe/drag,
+// use the arrow buttons, or press the left/right arrow keys to move through
+// every image in the project. Esc, the X, or a click outside closes it.
+const ImageLightbox = ({ images, index, onClose, onChange }) => {
+  const [dir, setDir] = useState(0);
+  const count = images.length;
+
+  const go = (d) => {
+    if (count < 2) return;
+    setDir(d);
+    onChange((index + d + count) % count);
+  };
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+      else if (e.key === 'ArrowRight') go(1);
+      else if (e.key === 'ArrowLeft') go(-1);
+    };
+    window.addEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  });
+
+  // Preload the neighbours so swiping feels instant
+  useEffect(() => {
+    [index - 1, index + 1].forEach((i) => {
+      const src = images[(i + count) % count];
+      if (src) { const im = new Image(); im.src = src; }
+    });
+  }, [index, images, count]);
+
+  const variants = {
+    enter: (d) => ({ x: d >= 0 ? 80 : -80, opacity: 0 }),
+    center: { x: 0, opacity: 1 },
+    exit: (d) => ({ x: d >= 0 ? -80 : 80, opacity: 0 }),
+  };
+
+  const arrow = 'absolute top-1/2 -translate-y-1/2 z-20 w-12 h-12 rounded-full bg-white/10 backdrop-blur-md border border-white/15 flex items-center justify-center text-white hover:bg-white/20 transition-colors';
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <button onClick={onClose} aria-label="Close" className="absolute top-5 right-5 z-20 w-11 h-11 rounded-full bg-white/10 backdrop-blur-md border border-white/15 flex items-center justify-center text-white hover:bg-white/20 transition-colors">
+        <X size={22} />
+      </button>
+      {count > 1 && (
+        <>
+          <div className="absolute top-6 left-1/2 -translate-x-1/2 z-20 text-sm tracking-widest text-white/70">{index + 1} / {count}</div>
+          <button aria-label="Previous image" className={`${arrow} left-4 md:left-8`} onClick={(e) => { e.stopPropagation(); go(-1); }}><ChevronLeft size={24} /></button>
+          <button aria-label="Next image" className={`${arrow} right-4 md:right-8`} onClick={(e) => { e.stopPropagation(); go(1); }}><ChevronRight size={24} /></button>
+        </>
+      )}
+      <AnimatePresence initial={false} custom={dir} mode="wait">
+        <motion.img
+          key={index}
+          src={images[index]}
+          alt=""
+          custom={dir}
+          variants={variants}
+          initial="enter" animate="center" exit="exit"
+          transition={{ duration: 0.22, ease: 'easeOut' }}
+          drag="x" dragSnapToOrigin dragElastic={0.5}
+          onDragEnd={(e, info) => {
+            if (info.offset.x < -80 || info.velocity.x < -500) go(1);
+            else if (info.offset.x > 80 || info.velocity.x > 500) go(-1);
+          }}
+          onClick={(e) => e.stopPropagation()}
+          draggable={false}
+          className="max-h-[85vh] max-w-[92vw] object-contain rounded-[4px] select-none cursor-grab active:cursor-grabbing"
+        />
+      </AnimatePresence>
+    </motion.div>
+  );
+};
+
+const BlockRenderer = ({ block, startIndex = 0, onOpen = () => {} }) => {
   switch (block.type) {
     case 'text':
       return <p className="text-xl md:text-2xl font-light leading-relaxed text-white/80 max-w-4xl">{block.text}</p>;
     case 'full-width-image':
     case 'image':
       return (
-        <div className="w-full rounded-2xl overflow-hidden border border-white/5" style={{ aspectRatio: block.ratio === '1:1' ? 1 / 1 : 21 / 9, backgroundColor: COLORS.projectDetailAssetCardBg }}>
+        <div
+          className="w-full rounded-2xl overflow-hidden border border-white/5 cursor-zoom-in"
+          style={{ aspectRatio: block.ratio === '1:1' ? 1 / 1 : 21 / 9, backgroundColor: COLORS.projectDetailAssetCardBg }}
+          onClick={() => onOpen(startIndex)}
+        >
           <UniversalMedia media={{ url: block.url, type: 'image' }} className="w-full h-full object-cover" />
         </div>
       );
-    case 'two-column-image':
+    case 'two-column-image': {
+      const second = startIndex + (block.img1 ? 1 : 0);
       return (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <div className="aspect-[4/5] rounded-2xl overflow-hidden border border-white/5"><SafeImage src={block.img1} className="w-full h-full object-cover" loading="lazy" /></div>
-          <div className="aspect-[4/5] rounded-2xl overflow-hidden border border-white/5"><SafeImage src={block.img2} className="w-full h-full object-cover" loading="lazy" /></div>
+          {block.img1 && <div className="aspect-[4/5] rounded-2xl overflow-hidden border border-white/5 cursor-zoom-in" onClick={() => onOpen(startIndex)}><SafeImage src={block.img1} className="w-full h-full object-cover" loading="lazy" /></div>}
+          {block.img2 && <div className="aspect-[4/5] rounded-2xl overflow-hidden border border-white/5 cursor-zoom-in" onClick={() => onOpen(second)}><SafeImage src={block.img2} className="w-full h-full object-cover" loading="lazy" /></div>}
         </div>
       );
-    case 'gallery':
+    }
+    case 'gallery': {
+      const imgs = getBlockImages(block);
+      // Masonry (default): images keep their own proportions and pack into columns.
+      // Set the block's Layout to "grid" in the CMS for the old equal-square grid.
+      if (block.layout === 'grid') {
+        return (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {imgs.map((img, i) => (
+              <div key={i} className="aspect-square rounded-xl overflow-hidden border border-white/5 cursor-zoom-in" onClick={() => onOpen(startIndex + i)}><SafeImage src={img} className="w-full h-full object-cover" loading="lazy" /></div>
+            ))}
+          </div>
+        );
+      }
       return (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {block.images.map((img, i) => (
-            <div key={i} className="aspect-square rounded-xl overflow-hidden border border-white/5"><SafeImage src={img} className="w-full h-full object-cover" loading="lazy" /></div>
+        <div className="columns-2 md:columns-3 gap-3">
+          {imgs.map((img, i) => (
+            <button
+              key={i} type="button" onClick={() => onOpen(startIndex + i)}
+              className="group relative block w-full mb-3 break-inside-avoid overflow-hidden rounded-[4px] border border-white/5 cursor-zoom-in"
+              style={{ backgroundColor: COLORS.projectDetailAssetCardBg }}
+            >
+              <SafeImage src={img} className="w-full h-auto block transition-transform duration-700 group-hover:scale-105" loading="lazy" />
+              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-500" />
+            </button>
           ))}
         </div>
       );
+    }
     case 'video':
       return (
         <div className="w-full rounded-2xl overflow-hidden border border-white/5" style={{ aspectRatio: block.ratio === '1:1' ? 1 / 1 : 16 / 9, backgroundColor: COLORS.projectDetailAssetCardBg }}>
@@ -697,12 +818,18 @@ const BlockRenderer = ({ block }) => {
 
 const ProjectDetailPage = ({ project, onBack }) => {
   const [playingVideo, setPlayingVideo] = useState(null);
+  const [lightboxIndex, setLightboxIndex] = useState(null);
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
   if (!project) return null;
 
   const thumbUrl = getThumbnail(project);
+  // Every image in the project, in page order, for the lightbox to swipe through
+  const blockImages = (project.content.blocks || []).map(getBlockImages);
+  const allImages = blockImages.flat();
+  const startIndexes = [];
+  blockImages.reduce((run, arr) => { startIndexes.push(run); return run + arr.length; }, 0);
   const brandMotion = project.content.brandMotion?.active ? resolveVideo(project.content.brandMotion) : null;
 
   return (
@@ -759,7 +886,7 @@ const ProjectDetailPage = ({ project, onBack }) => {
             <div className="space-y-16">
               {project.content.blocks.map((block, idx) => (
                 <div key={idx} className={project.category === 'Music Covers' && block.type !== 'text' ? 'max-w-4xl mx-auto' : ''}>
-                  <BlockRenderer block={block} />
+                  <BlockRenderer block={block} startIndex={startIndexes[idx]} onOpen={setLightboxIndex} />
                 </div>
               ))}
             </div>
@@ -820,6 +947,11 @@ const ProjectDetailPage = ({ project, onBack }) => {
         </div>
       </div>
       <AnimatePresence>{playingVideo && <LightboxVideoPlayer video={playingVideo} onClose={() => setPlayingVideo(null)} />}</AnimatePresence>
+      <AnimatePresence>
+        {lightboxIndex !== null && allImages.length > 0 && (
+          <ImageLightbox images={allImages} index={lightboxIndex} onChange={setLightboxIndex} onClose={() => setLightboxIndex(null)} />
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 };

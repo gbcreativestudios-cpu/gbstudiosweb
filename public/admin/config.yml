@@ -106,6 +106,7 @@ collections:
                 name: "gallery"
                 widget: "object"
                 fields:
+                  - { label: "Layout", name: "layout", widget: "select", options: ["masonry", "grid"], default: "masonry", required: false, hint: "Masonry keeps each image's own shape. Grid makes equal squares. Clicking any image opens a swipeable full-screen viewer." }
                   - label: "Images"
                     name: "images"
                     widget: "list"
