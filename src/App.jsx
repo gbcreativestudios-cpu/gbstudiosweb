@@ -1217,18 +1217,20 @@ const App = () => {
   return (
     <div className="min-h-screen text-white font-sans overflow-x-hidden" style={{ backgroundColor: COLORS.pageBackground }}>
       <style>{`::selection { background-color: ${COLORS.textSelectionBackground}; color: #fff; }`}</style>
-      {/* Floating glass nav: a rounded frosted bar centred below the top edge.
-          On desktop it only grows as wide as its content, so the logo and links
-          sit close together and away from the screen edges. */}
-      <nav className="fixed top-3 md:top-5 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none">
-      <div className={`pointer-events-auto w-full md:w-auto flex justify-between items-center gap-6 md:gap-14 rounded-full border px-5 md:px-8 py-3 backdrop-blur-xl backdrop-saturate-150 shadow-[0_8px_32px_rgba(0,0,0,0.35)] transition-all duration-500 ${scrolled ? 'bg-black/50 border-white/15' : 'bg-black/25 border-white/25'}`}>
-        <div onClick={() => navigate('home')} className="cursor-pointer"><Logo variant="nav" /></div>
+      {/* Floating glass nav: a wide, softly translucent bar with slightly rounded
+          corners. Desktop layout is logo | links (centred) | Start Project button. */}
+      <nav className="fixed top-3 md:top-5 left-0 right-0 z-50 flex justify-center px-4 md:px-12 pointer-events-none">
+      <div className={`pointer-events-auto w-full max-w-[1280px] flex justify-between items-center md:grid md:grid-cols-[1fr_auto_1fr] rounded-md border px-5 md:px-6 py-3 md:py-4 backdrop-blur-xl backdrop-saturate-150 transition-all duration-500 ${scrolled ? 'bg-black/30 border-white/10' : 'bg-black/15 border-white/10'}`}>
+        <div onClick={() => navigate('home')} className="cursor-pointer justify-self-start"><Logo variant="nav" /></div>
 
-        <div className="hidden md:flex items-center gap-7 text-sm font-medium" style={{ '--nav-active': COLORS.navLinkActive }}>
+        <div className="hidden md:flex items-center gap-8 text-sm font-medium" style={{ '--nav-active': COLORS.navLinkActive }}>
           <button onClick={() => navigate('home')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'home' ? 'text-[var(--nav-active)]' : ''}`}>Work</button>
           <button onClick={() => navigate('about')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'about' ? 'text-[var(--nav-active)]' : ''}`}>About</button>
           <button onClick={() => navigate('contact')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'contact' ? 'text-[var(--nav-active)]' : ''}`}>Contact</button>
-          <button onClick={() => navigate('start')} className="px-5 py-2 rounded-full transition-colors hover:bg-[var(--nav-cta-hover)] hover:text-white" style={{ backgroundColor: COLORS.navCtaBg, color: '#000000', '--nav-cta-hover': COLORS.navCtaHoverBg }}>Start Project</button>
+        </div>
+
+        <div className="hidden md:flex justify-end">
+          <button onClick={() => navigate('start')} className="px-5 py-2 text-sm font-medium rounded-[4px] transition-colors hover:bg-[var(--nav-cta-hover)] hover:text-white" style={{ backgroundColor: COLORS.navCtaBg, color: '#000000', '--nav-cta-hover': COLORS.navCtaHoverBg }}>Start Project</button>
         </div>
 
         <button className="md:hidden relative z-50" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
