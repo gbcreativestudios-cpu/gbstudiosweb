@@ -1,0 +1,52 @@
+{
+  "title": "Masonry Showcase (Demo)",
+  "client": "Placeholder Client",
+  "year": "2026",
+  "category": "Brand Identity",
+  "industry": "Demo",
+  "thumbnail": "/demo/masonry-01.jpg",
+  "services": [
+    "Layout demo"
+  ],
+  "content": {
+    "problem": "This is a demo project with placeholder images, only here to show how the masonry gallery and the swipeable image viewer work.",
+    "outcome": "Click any image below to open it full screen, then swipe, drag, use the arrow buttons, or press the left and right arrow keys to move through every image in the project.",
+    "blocks": [
+      {
+        "type": "text",
+        "text": "Masonry gallery: each image keeps its own shape and packs into columns. Click one to open the viewer."
+      },
+      {
+        "type": "gallery",
+        "layout": "masonry",
+        "images": [
+          "/demo/masonry-01.jpg",
+          "/demo/masonry-02.jpg",
+          "/demo/masonry-03.jpg",
+          "/demo/masonry-04.jpg",
+          "/demo/masonry-05.jpg",
+          "/demo/masonry-06.jpg",
+          "/demo/masonry-07.jpg",
+          "/demo/masonry-08.jpg",
+          "/demo/masonry-09.jpg",
+          "/demo/masonry-10.jpg",
+          "/demo/masonry-11.jpg",
+          "/demo/masonry-12.jpg"
+        ]
+      },
+      {
+        "type": "text",
+        "text": "Standalone images and two-column pairs are part of the same viewer, so swiping continues through them too."
+      },
+      {
+        "type": "full-width-image",
+        "url": "/demo/masonry-13.jpg"
+      },
+      {
+        "type": "two-column-image",
+        "img1": "/demo/masonry-04.jpg",
+        "img2": "/demo/masonry-14.jpg"
+      }
+    ]
+  }
+}
