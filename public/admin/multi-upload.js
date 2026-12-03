@@ -24,6 +24,7 @@
   };
 
   var IMG_RE = /\.(png|jpe?g|webp|gif|svg|avif)$/i;   // files we can show as thumbnails
+  var PAGE_SIZE = 24;                                   // library thumbnails per page
 
   /* ---------- helpers ---------- */
 
@@ -183,26 +184,29 @@
           onProgress(++done, files.length);
         });
     }).then(function () {
-      var message = cfg.commit_message.replace('{count}', files.length);
-
-      function attempt(tries) {
-        return api('/git/refs/heads/' + cfg.branch).then(function (ref) {
-          var headSha = ref.object.sha;
-          return api('/git/commits/' + headSha).then(function (head) {
-            return api('/git/trees', { method: 'POST', body: { base_tree: head.tree.sha, tree: treeEntries } });
-          }).then(function (tree) {
-            return api('/git/commits', { method: 'POST', body: { message: message, tree: tree.sha, parents: [headSha] } });
-          }).then(function (commit) {
-            return api('/git/refs/heads/' + cfg.branch, { method: 'PATCH', body: { sha: commit.sha } });
-          });
-        }).catch(function (err) {
-          // Someone else committed in between: retry on the new head
-          if (tries > 1 && (err.status === 422 || err.status === 409)) return attempt(tries - 1);
-          throw err;
-        });
-      }
-      return attempt(3);
+      return commitEntries(treeEntries, cfg.commit_message.replace('{count}', files.length), cfg);
     });
+  }
+
+  // Applies tree entries (adds, or deletes when sha is null) as one commit
+  function commitEntries(treeEntries, message, cfg) {
+    function attempt(tries) {
+      return api('/git/refs/heads/' + cfg.branch).then(function (ref) {
+        var headSha = ref.object.sha;
+        return api('/git/commits/' + headSha).then(function (head) {
+          return api('/git/trees', { method: 'POST', body: { base_tree: head.tree.sha, tree: treeEntries } });
+        }).then(function (tree) {
+          return api('/git/commits', { method: 'POST', body: { message: message, tree: tree.sha, parents: [headSha] } });
+        }).then(function (commit) {
+          return api('/git/refs/heads/' + cfg.branch, { method: 'PATCH', body: { sha: commit.sha } });
+        });
+      }).catch(function (err) {
+        // Someone else committed in between: retry on the new head
+        if (tries > 1 && (err.status === 422 || err.status === 409)) return attempt(tries - 1);
+        throw err;
+      });
+    }
+    return attempt(3);
   }
 
   /* ---------- UI ---------- */
@@ -229,7 +233,14 @@
     '.mu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}',
     '.mu-card{position:relative;border:2px solid transparent;border-radius:10px;overflow:hidden;cursor:pointer;background:#f6f6fa}',
     '.mu-card.sel{border-color:#2b3bd6}',
-    '.mu-card img{width:100%;aspect-ratio:1;object-fit:cover;display:block}',
+    '.mu-card img{width:100%;aspect-ratio:1;object-fit:contain;display:block;background:conic-gradient(#e4e4ea 25%,#f6f6fa 0 50%,#e4e4ea 0 75%,#f6f6fa 0) 0 0/16px 16px}',
+    '.mu-bar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}',
+    '.mu-search{flex:1;min-width:160px;border:1px solid #d6d8e4;border-radius:8px;padding:8px 12px;font:inherit;font-size:13px}',
+    '.mu-pg{display:flex;align-items:center;gap:8px;font-size:12px;color:#666}',
+    '.mu-pg button{border:1px solid #d6d8e4;background:#fff;border-radius:6px;padding:5px 10px;cursor:pointer;font:inherit}',
+    '.mu-pg button:disabled{opacity:.4;cursor:not-allowed}',
+    '.mu-hint{font-size:11px;color:#888;width:100%}',
+    '.mu-btn.danger{background:#fdecea;color:#b3261e}',
     '.mu-card span{display:block;font-size:11px;padding:5px 7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#555}',
     '.mu-badge{position:absolute;top:6px;right:6px;background:#2b3bd6;color:#fff;border-radius:50%;width:22px;height:22px;font-size:12px;display:flex;align-items:center;justify-content:center}',
     '.mu-foot{display:flex;align-items:center;gap:10px;padding:12px 18px;border-top:1px solid #e6e6ec;background:#fafafc}',
@@ -265,8 +276,14 @@
     function reset(allowMultiple) {
       state = {
         tab: 'upload', queue: [], library: [], libLoaded: false,
-        selected: [], busy: false, status: '', error: false, allowMultiple: !!allowMultiple
+        selected: [], busy: false, status: '', error: false, allowMultiple: !!allowMultiple,
+        page: 0, query: '', refocus: false, resetScroll: false
       };
+    }
+
+    function filtered() {
+      var q = state.query.trim().toLowerCase();
+      return q ? state.library.filter(function (f) { return f.name.toLowerCase().indexOf(q) >= 0; }) : state.library;
     }
 
     function setStatus(msg, isErr) { state.status = msg; state.error = !!isErr; render(); }
@@ -338,19 +355,50 @@
       });
     }
 
-    function toggle(name) {
+    // additive = Ctrl/Cmd/Shift held: select several even when the field takes one image
+    function toggle(name, additive) {
       var i = state.selected.indexOf(name);
       if (i >= 0) state.selected.splice(i, 1);
-      else if (state.allowMultiple) state.selected.push(name);
+      else if (state.allowMultiple || additive) state.selected.push(name);
       else state.selected = [name];
       render();
     }
 
     function insert() {
       var urls = state.selected.map(function (n) { return cfg.public_folder + '/' + n; });
-      if (!urls.length) return;
+      if (!urls.length || !handleInsert) return;
       handleInsert(state.allowMultiple ? urls : urls[0]);
       api_hide();
+    }
+
+    function deleteSelected() {
+      var names = state.selected.slice();
+      if (!names.length || state.busy) return;
+      var one = names.length === 1;
+      var ok = window.confirm((one ? 'Delete "' + names[0] + '" from the repo?' : 'Delete ' + names.length + ' files from the repo?') +
+        '\n\nAny page still using ' + (one ? 'it' : 'them') + ' will show a broken image until you replace ' + (one ? 'it' : 'them') + '.');
+      if (!ok) return;
+
+      state.busy = true;
+      setStatus('Deleting…');
+      var folder = trimSlashes(cfg.folder);
+      var entries = names.map(function (n) { return { path: folder + '/' + n, mode: '100644', type: 'blob', sha: null }; });
+
+      commitEntries(entries, 'Delete ' + names.length + ' media file(s) via CMS', cfg).then(function () {
+        state.library = state.library.filter(function (f) { return names.indexOf(f.name) < 0; });
+        state.selected = [];
+        state.busy = false;
+        setStatus(names.length + ' file(s) deleted in one commit.');
+      }).catch(function (err) {
+        state.busy = false;
+        setStatus('Delete failed: ' + err.message, true);
+      });
+    }
+
+    function goPage(p) {
+      state.page = p;
+      state.resetScroll = true;
+      render();
     }
 
     /* --- render --- */
@@ -393,23 +441,47 @@
         loadLibrary().then(render).catch(function (e) { setStatus('Could not load library: ' + e.message, true); });
         return el('div', { class: 'mu-empty', text: 'Loading library…' });
       }
-      if (!state.library.length) return el('div', { class: 'mu-empty', text: 'No images in ' + trimSlashes(cfg.folder) + ' yet.' });
+      if (!state.library.length) return el('div', { class: 'mu-empty', text: 'No files in ' + trimSlashes(cfg.folder) + ' yet.' });
 
-      return el('div', { class: 'mu-grid' }, state.library.map(function (f) {
+      var list = filtered();
+      var pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+      if (state.page >= pages) state.page = pages - 1;
+      var slice = list.slice(state.page * PAGE_SIZE, (state.page + 1) * PAGE_SIZE);
+
+      var bar = el('div', { class: 'mu-bar' }, [
+        el('input', { class: 'mu-search', type: 'search', placeholder: 'Search files…', value: state.query,
+          oninput: function (e) { state.query = e.target.value; state.page = 0; state.refocus = true; render(); } }),
+        el('div', { class: 'mu-pg' }, [
+          el('button', { disabled: state.page === 0, text: '‹ Prev', onclick: function () { goPage(state.page - 1); } }),
+          el('span', { text: 'Page ' + (state.page + 1) + ' of ' + pages + ' · ' + list.length + ' file' + (list.length === 1 ? '' : 's') }),
+          el('button', { disabled: state.page >= pages - 1, text: 'Next ›', onclick: function () { goPage(state.page + 1); } })
+        ]),
+        state.allowMultiple ? null : el('div', { class: 'mu-hint', text: 'Hold Ctrl/Cmd or Shift while clicking to select several (for deleting).' })
+      ]);
+
+      if (!slice.length) return el('div', {}, [bar, el('div', { class: 'mu-empty', text: 'No files match "' + state.query + '".' })]);
+
+      var grid = el('div', { class: 'mu-grid' }, slice.map(function (f) {
         var idx = state.selected.indexOf(f.name);
-        return el('div', { class: 'mu-card' + (idx >= 0 ? ' sel' : ''), onclick: function () { toggle(f.name); } }, [
+        return el('div', { class: 'mu-card' + (idx >= 0 ? ' sel' : ''),
+          onclick: function (e) { toggle(f.name, e.ctrlKey || e.metaKey || e.shiftKey); } }, [
           IMG_RE.test(f.name)
-            ? el('img', { src: f.local || f.src, alt: '', loading: 'lazy' })
+            ? el('img', { src: f.local || f.src, alt: '', loading: 'lazy', decoding: 'async' })
             : el('div', { class: 'mu-ph big', text: (splitName(f.name).ext || 'file').toUpperCase().slice(0, 4) }),
-          idx >= 0 && state.allowMultiple ? el('div', { class: 'mu-badge', text: String(idx + 1) }) : null,
+          idx >= 0 ? el('div', { class: 'mu-badge', text: (state.allowMultiple || state.selected.length > 1) ? String(idx + 1) : '✓' }) : null,
           el('span', { text: f.name })
         ]);
       }));
+
+      return el('div', {}, [bar, grid]);
     }
 
     function render() {
       if (!root) return;
       var readyCount = state.queue.filter(function (q) { return q.status === 'ready'; }).length;
+
+      var oldBody = root.querySelector('.mu-body');
+      var scroll = oldBody ? oldBody.scrollTop : 0;
 
       root.innerHTML = '';
       var panel = el('div', { class: 'mu-panel' }, [
@@ -425,11 +497,25 @@
           state.tab === 'upload'
             ? el('button', { class: 'mu-btn', disabled: state.busy || !readyCount,
                 text: readyCount ? 'Upload ' + readyCount + ' file' + (readyCount > 1 ? 's' : '') : 'Upload', onclick: upload })
-            : el('button', { class: 'mu-btn', disabled: !state.selected.length,
-                text: state.selected.length > 1 ? 'Insert ' + state.selected.length + ' images' : 'Insert', onclick: insert })
+            : el('div', { style: 'display:flex;gap:8px' }, [
+                el('button', { class: 'mu-btn danger', disabled: state.busy || !state.selected.length,
+                  text: state.selected.length > 1 ? 'Delete ' + state.selected.length : 'Delete', onclick: deleteSelected }),
+                handleInsert ? el('button', { class: 'mu-btn',
+                  disabled: state.busy || !state.selected.length || (!state.allowMultiple && state.selected.length > 1),
+                  text: state.selected.length > 1 && state.allowMultiple ? 'Insert ' + state.selected.length + ' files' : 'Insert', onclick: insert }) : null
+              ])
         ])
       ]);
       root.appendChild(panel);
+
+      var body = root.querySelector('.mu-body');
+      if (body) body.scrollTop = state.resetScroll ? 0 : scroll;
+      state.resetScroll = false;
+      if (state.refocus) {
+        state.refocus = false;
+        var s = root.querySelector('.mu-search');
+        if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
+      }
     }
 
     function api_hide() {
