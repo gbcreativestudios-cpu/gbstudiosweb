@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useScroll, useTransform, useInView } from 'framer-motion';
 import {
   ArrowRight, ArrowUpRight, Play, X, Menu, Instagram,
@@ -714,7 +715,8 @@ const ImageLightbox = ({ images, index, onClose, onChange }) => {
 
   const arrow = 'absolute top-1/2 -translate-y-1/2 z-20 w-12 h-12 rounded-full bg-white/10 backdrop-blur-md border border-white/15 flex items-center justify-center text-white hover:bg-white/20 transition-colors';
 
-  return (
+  // Rendered on <body> so it sits above the floating nav, whatever page it was opened from
+  return createPortal(
     <motion.div
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 backdrop-blur-sm"
@@ -749,7 +751,8 @@ const ImageLightbox = ({ images, index, onClose, onChange }) => {
           className="max-h-[85vh] max-w-[92vw] object-contain rounded-[4px] select-none cursor-grab active:cursor-grabbing"
         />
       </AnimatePresence>
-    </motion.div>
+    </motion.div>,
+    document.body
   );
 };
 
