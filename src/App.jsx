@@ -18,7 +18,15 @@ const HERO_DARKEN_BOTTOM = 0.5;
 
 // Brand ticker logos: rendered as grey silhouettes regardless of the
 // original logo's color (via CSS grayscale), at this opacity (0 to 1).
-const TICKER_LOGO_OPACITY = 0.4;
+const TICKER_LOGO_OPACITY = 0.4; // no longer used: ticker logos now show in full colour
+
+// Edge fade for moving strips. It sits on a box that is the same width as the
+// site's content (max-w-[1400px] + px-6), so the fade lines up with the titles
+// and cards instead of the screen edges. Works on any background (colour or image).
+const FADE_MASK = {
+  WebkitMaskImage: 'linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%)',
+  maskImage: 'linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%)',
+};
 
 const THEME = {
   gradient: 'bg-gradient-to-r from-[#7519A2] via-[#FC6737] to-[#FCB338]',
@@ -82,6 +90,7 @@ const COLORS = {
 
   // Client testimonials marquee
   testimonialsSectionBg: '#3284EF',
+  reviewStar: '#F5B800', // gold stars on review cards
 
   // About page
   aboutPageBg: '#000000',
@@ -159,9 +168,9 @@ const SafeImage = ({ src, fallback = FALLBACK_IMAGE, ...props }) => {
 // so you can size them separately.
 const Logo = ({ variant = "nav" }) => {
   const src = variant === "footer" ? SITE.footerLogo : SITE.navLogo;
-  // Change h-8 to resize the nav logo, h-8 in the footer branch to resize
-  // the footer logo — independently of each other.
-  const sizeClass = variant === "footer" ? "h-4 w-auto" : "h-4 w-auto";
+  // Heights come from the CMS (Site Settings > General & Hero), independently
+  // for the nav and the footer. Default is 16px.
+  const height = (variant === "footer" ? SITE.footerLogoHeight : SITE.navLogoHeight) || 16;
 
   if (src) {
     return (
@@ -169,7 +178,8 @@ const Logo = ({ variant = "nav" }) => {
         <img
           src={src}
           alt="GB Studios"
-          className={`${sizeClass} object-contain transition-opacity duration-500 group-hover:opacity-80`}
+          style={{ height: `${height}px` }}
+          className="w-auto object-contain transition-opacity duration-500 group-hover:opacity-80"
         />
       </div>
     );
@@ -390,29 +400,37 @@ const Hero = ({ onNavigate }) => {
 
 const BrandTicker = () => {
   const brands = (SITE.brands || []).filter(Boolean);
-  const tickerItems = [...brands, ...brands, ...brands, ...brands];
+  // 6 copies so each half is wide enough to fill the content area before looping
+  const tickerItems = [...brands, ...brands, ...brands, ...brands, ...brands, ...brands];
 
   if (brands.length === 0) return null;
 
+  // Size and speed come from the CMS. Speed 1-10 (higher = faster) -> seconds per loop.
+  const logoHeight = SITE.tickerLogoHeight || 40;
+  const speed = Math.min(10, Math.max(1, SITE.tickerSpeed || 5));
+  const duration = 150 / speed;
+
   return (
-    <div className="py-8 border-y border-white/5 overflow-hidden flex relative" style={{ backgroundColor: COLORS.tickerBg }}>
-      <div className="absolute left-0 top-0 bottom-0 w-32 z-10 pointer-events-none" style={{ background: `linear-gradient(to right, ${COLORS.tickerBg}, transparent)` }} />
-      <div className="absolute right-0 top-0 bottom-0 w-32 z-10 pointer-events-none" style={{ background: `linear-gradient(to left, ${COLORS.tickerBg}, transparent)` }} />
-      <motion.div
-        animate={{ x: ["0%", "-50%"] }}
-        transition={{ ease: "linear", duration: 30, repeat: Infinity }}
-        className="flex gap-16 md:gap-32 min-w-max px-8 items-center"
-      >
-        {tickerItems.map((logoUrl, i) => (
-          <img
-            key={i}
-            src={logoUrl}
-            alt="Brand logo"
-            className="h-8 md:h-10 w-auto object-contain grayscale transition-opacity duration-300 hover:opacity-100"
-            style={{ opacity: TICKER_LOGO_OPACITY }}
-          />
-        ))}
-      </motion.div>
+    <div className="py-8 border-y border-white/5" style={{ backgroundColor: COLORS.tickerBg }}>
+      <div className="max-w-[1400px] mx-auto px-6">
+        <div className="overflow-hidden flex" style={FADE_MASK}>
+          <motion.div
+            animate={{ x: ["0%", "-50%"] }}
+            transition={{ ease: "linear", duration, repeat: Infinity }}
+            className="flex gap-16 md:gap-32 min-w-max items-center"
+          >
+            {tickerItems.map((logoUrl, i) => (
+              <img
+                key={i}
+                src={logoUrl}
+                alt="Brand logo"
+                className="w-auto object-contain"
+                style={{ height: `${logoHeight}px` }}
+              />
+            ))}
+          </motion.div>
+        </div>
+      </div>
     </div>
   );
 };
@@ -428,7 +446,7 @@ const ProjectCard = ({ project, onClick }) => {
       className="group cursor-pointer flex flex-col gap-4"
       onClick={() => onClick(project)}
     >
-      <div className="relative aspect-[4/5] overflow-hidden rounded-xl border border-white/5" style={{ backgroundColor: COLORS.projectCardBg }}>
+      <div className="relative aspect-[4/5] overflow-hidden rounded-[4px] border border-white/5" style={{ backgroundColor: COLORS.projectCardBg }}>
         <SafeImage src={thumbUrl} alt={project.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity duration-500" />
         <div className="absolute top-4 left-4 px-3 py-1 bg-black/50 backdrop-blur-md rounded-full text-xs font-medium border border-white/10 uppercase tracking-wide text-white">{project.category}</div>
@@ -511,7 +529,7 @@ const WorkSection = ({ onProjectSelect }) => {
 
       <AnimatePresence mode="wait">
         {activeCategory === 'Motion' ? renderMotionSubcategories() : (
-          <motion.div key="standard-grid" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 gap-y-16">
+          <motion.div key="standard-grid" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 gap-y-12">
             {filteredProjects.map((project) => (
               <ProjectCard key={project.id} project={project} onClick={onProjectSelect} />
             ))}
@@ -535,7 +553,8 @@ const ProcessSection = () => {
   ];
 
   const allThumbnails = PROJECTS.map(p => getThumbnail(p)).filter(Boolean);
-  const tickerItems = [...allThumbnails, ...allThumbnails, ...allThumbnails];
+  // 4 copies: -50% of the track is then exactly 2 copies, so the loop is seamless
+  const tickerItems = [...allThumbnails, ...allThumbnails, ...allThumbnails, ...allThumbnails];
 
   return (
     <section className="py-24 overflow-hidden" style={{ backgroundColor: COLORS.processSectionBg }}>
@@ -558,74 +577,80 @@ const ProcessSection = () => {
         </div>
       </div>
 
-      <div className="relative w-full overflow-hidden flex">
-        <div className="absolute left-0 top-0 bottom-0 w-32 z-10 pointer-events-none" style={{ background: `linear-gradient(to right, ${COLORS.processSectionBg}, transparent)` }} />
-        <div className="absolute right-0 top-0 bottom-0 w-32 z-10 pointer-events-none" style={{ background: `linear-gradient(to left, ${COLORS.processSectionBg}, transparent)` }} />
-        <motion.div animate={{ x: ["0%", "-50%"] }} transition={{ ease: "linear", duration: 40, repeat: Infinity }} className="flex gap-4 min-w-max">
-          {tickerItems.map((img, i) => (
-            <div key={i} className="w-[200px] h-[280px] md:w-[280px] md:h-[400px] rounded-xl overflow-hidden flex-shrink-0 border border-white/5">
-              <SafeImage src={img} className="w-full h-full object-cover" loading="lazy" alt="Project snapshot" />
-            </div>
-          ))}
-        </motion.div>
-      </div>
-    </section>
-  );
-};
-
-const PushingBoundariesSection = () => {
-  const yearsOfExperience = new Date().getFullYear() - SITE.startYear;
-
-  return (
-    <section className="py-32 px-6 relative overflow-hidden border-y border-white/5" style={{ backgroundColor: COLORS.boundariesSectionBg }}>
-      <div className="max-w-[1400px] mx-auto text-center flex flex-col items-center">
-        <h2 className="text-4xl md:text-6xl font-bold mb-8 tracking-tight max-w-3xl">Pushing visual boundaries.</h2>
-        <p className="text-lg text-white/70 mb-16 leading-relaxed max-w-2xl font-light">
-          GB Studios was founded on a simple principle: aesthetic excellence combined with strategic rigor. We are a collective of directors, designers, and technologists who believe that every brand deserves to move beautifully.
-        </p>
-        <div className="grid grid-cols-2 gap-16 md:gap-32">
-          <div>
-            <div className="text-5xl md:text-7xl font-bold mb-4" style={{ color: COLORS.boundariesStatNumber }}>250+</div>
-            <div className="text-sm text-white/50 uppercase tracking-widest font-medium">Projects Delivered</div>
-          </div>
-          <div>
-            <div className="text-5xl md:text-7xl font-bold mb-4" style={{ color: COLORS.boundariesStatNumber }}>{yearsOfExperience}+</div>
-            <div className="text-sm text-white/50 uppercase tracking-widest font-medium">Years Experience</div>
-          </div>
+      <div className="max-w-[1400px] mx-auto px-6">
+        <div className="overflow-hidden flex" style={FADE_MASK}>
+          <motion.div animate={{ x: ["0%", "-50%"] }} transition={{ ease: "linear", duration: 40, repeat: Infinity }} className="flex gap-2.5 min-w-max">
+            {tickerItems.map((img, i) => (
+              <div key={i} className="w-[200px] h-[280px] md:w-[280px] md:h-[400px] rounded-[4px] overflow-hidden flex-shrink-0 border border-white/5">
+                <SafeImage src={img} className="w-full h-full object-cover" loading="lazy" alt="Project snapshot" />
+              </div>
+            ))}
+          </motion.div>
         </div>
       </div>
     </section>
   );
 };
 
+const PushingBoundariesSection = () => {
+  return (
+    <section className="py-32 px-6 relative overflow-hidden border-y border-white/5" style={{ backgroundColor: COLORS.boundariesSectionBg }}>
+      <div className="max-w-[1400px] mx-auto text-center flex flex-col items-center">
+        <h2 className="text-4xl md:text-6xl font-bold mb-8 tracking-tight max-w-3xl">Pushing visual boundaries.</h2>
+        <p className="text-lg text-white/70 leading-relaxed max-w-2xl font-light">
+          GB Studios was founded on a simple principle: aesthetic excellence combined with strategic rigor. We are a collective of directors, designers, and technologists who believe that every brand deserves to move beautifully.
+        </p>
+      </div>
+    </section>
+  );
+};
+
 const TestimonialsMarquee = () => {
-  const items = [...TESTIMONIALS, ...TESTIMONIALS];
+  if (!TESTIMONIALS.length) return null;
+
+  // Repeat the list until one half of the track is wider than the content area,
+  // then double it so the -50% loop is seamless.
+  const reps = Math.max(1, Math.ceil(1700 / (TESTIMONIALS.length * 532)));
+  const half = Array.from({ length: reps }, () => TESTIMONIALS).flat();
+  const items = [...half, ...half];
+
+  // Background: colour (default) or an image set in Site Settings > Reviews Section Background
+  const useImage = SITE.reviews?.bg_type === 'image' && SITE.reviews?.bg_image;
 
   return (
-    <section className="py-32 text-black overflow-hidden relative" style={{ backgroundColor: COLORS.testimonialsSectionBg }}>
-      <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 mix-blend-overlay"></div>
+    <section
+      className="py-32 text-white overflow-hidden relative"
+      style={useImage
+        ? { backgroundColor: COLORS.testimonialsSectionBg, backgroundImage: `url("${SITE.reviews.bg_image}")`, backgroundSize: 'cover', backgroundPosition: 'center' }
+        : { backgroundColor: COLORS.testimonialsSectionBg }}
+    >
+      {useImage
+        ? <div className="absolute inset-0 bg-black/30" />
+        : <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 mix-blend-overlay"></div>}
       <div className="max-w-[1400px] mx-auto px-6 relative z-10 mb-16 flex justify-between items-end">
-        <h2 className="text-sm font-bold uppercase tracking-widest opacity-80">Client Outcomes</h2>
+        <h2 className="text-sm font-bold uppercase tracking-widest text-white/90">Client Outcomes</h2>
       </div>
-      <div className="relative w-full overflow-hidden flex">
-        <motion.div animate={{ x: ["0%", "-50%"] }} transition={{ ease: "linear", duration: 40, repeat: Infinity }} className="flex gap-8 min-w-max px-4">
-          {items.map((t, i) => (
-            <div key={i} className="w-[400px] md:w-[500px] bg-black/10 backdrop-blur-md p-10 rounded-3xl flex flex-col justify-between flex-shrink-0 border border-black/10">
-              <div>
-                <Quote size={40} className="text-black/20 mb-6" />
-                <p className="text-xl md:text-2xl font-medium leading-relaxed mb-8">"{t.text}"</p>
-              </div>
-              <div className="flex items-center gap-4">
-                <SafeImage src={t.image} alt={t.author} className="w-14 h-14 rounded-full object-cover border-2 border-black/20" />
+      <div className="max-w-[1400px] mx-auto px-6 relative z-10">
+        <div className="overflow-hidden flex" style={FADE_MASK}>
+          <motion.div animate={{ x: ["0%", "-50%"] }} transition={{ ease: "linear", duration: 40, repeat: Infinity }} className="flex gap-8 min-w-max">
+            {items.map((t, i) => (
+              <div key={i} className="w-[400px] md:w-[500px] bg-white/10 backdrop-blur-xl p-10 rounded-3xl flex flex-col justify-between flex-shrink-0 border border-white/20 text-white shadow-[0_8px_32px_rgba(0,0,0,0.15)]">
                 <div>
-                  <div className="font-bold text-lg">{t.author}</div>
-                  <div className="opacity-70 text-sm">{t.role}</div>
-                  <div className="flex gap-1 mt-1">{[...Array(t.stars)].map((_, s) => <Star key={s} size={14} fill="currentColor" />)}</div>
+                  <Quote size={40} className="text-white/30 mb-6" />
+                  <p className="text-xl md:text-2xl font-medium leading-relaxed mb-8 text-white">"{t.text}"</p>
+                </div>
+                <div className="flex items-center gap-4">
+                  <SafeImage src={t.image} alt={t.author} className="w-14 h-14 rounded-full object-cover border-2 border-white/30" />
+                  <div>
+                    <div className="font-bold text-lg text-white">{t.author}</div>
+                    <div className="text-white/70 text-sm">{t.role}</div>
+                    <div className="flex gap-1 mt-1">{[...Array(t.stars)].map((_, s) => <Star key={s} size={14} color={COLORS.reviewStar} fill={COLORS.reviewStar} />)}</div>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </motion.div>
+            ))}
+          </motion.div>
+        </div>
       </div>
     </section>
   );
@@ -803,11 +828,23 @@ const ProjectDetailPage = ({ project, onBack }) => {
 
 const AboutPage = ({ onNavigate }) => {
   useEffect(() => { window.scrollTo(0, 0); }, []);
+  // Independent from the home hero: set in About Page > About Page Background
+  const aboutMedia = resolveHeroMedia(ABOUT_CMS.heroMedia);
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-h-screen" style={{ backgroundColor: COLORS.aboutPageBg }}>
-      <section className="pt-40 pb-24 px-6 border-b border-white/5" style={{ backgroundColor: COLORS.aboutHeroSectionBg }}>
-        <div className="max-w-[1400px] mx-auto">
+      <section className="relative overflow-hidden pt-40 pb-24 px-6 border-b border-white/5" style={{ backgroundColor: COLORS.aboutHeroSectionBg }}>
+        {aboutMedia && (
+          <>
+            <div className="absolute inset-0 z-0">
+              <UniversalMedia media={aboutMedia} className="w-full h-full object-cover opacity-90" autoPlayInView={true} />
+            </div>
+            {/* Same soft fade-up as the home hero, plus a light overall dim for text readability */}
+            <div className="absolute inset-0 z-10 pointer-events-none" style={{ background: `linear-gradient(to top, rgba(0,0,0,${HERO_DARKEN_BOTTOM}), rgba(0,0,0,0.2))` }} />
+            <div className="absolute inset-0 z-10 pointer-events-none" style={{ background: `linear-gradient(to top, ${COLORS.aboutPageBg}, transparent 40%)` }} />
+          </>
+        )}
+        <div className="relative z-20 max-w-[1400px] mx-auto">
           <h1 className="text-5xl md:text-8xl font-bold tracking-tighter mb-8 max-w-4xl leading-[1.1]">{ABOUT_CMS.heroTitle}</h1>
           <p className="text-xl md:text-3xl text-white/60 font-light max-w-3xl leading-relaxed">{ABOUT_CMS.heroSubtitle}</p>
         </div>
@@ -850,9 +887,10 @@ const AboutPage = ({ onNavigate }) => {
         </div>
       </section>
 
+      {ABOUT_CMS.showCollective !== false && (
       <section className="py-32 px-6 border-t border-white/5" style={{ backgroundColor: COLORS.aboutTeamSectionBg }}>
         <div className="max-w-[1400px] mx-auto">
-          <h2 className="text-4xl md:text-6xl font-bold tracking-tight mb-16">The Collective</h2>
+          <h2 className="text-4xl md:text-6xl font-bold tracking-tight mb-16">{ABOUT_CMS.collectiveTitle || 'The Collective'}</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             {TEAM.map(member => (
               <div key={member.id} className="group" style={{ '--team-social-hover': COLORS.teamSocialHover }}>
@@ -873,6 +911,7 @@ const AboutPage = ({ onNavigate }) => {
           </div>
         </div>
       </section>
+      )}
 
       <section className="py-32 px-6 text-center">
         <div className="max-w-3xl mx-auto">
@@ -1178,10 +1217,14 @@ const App = () => {
   return (
     <div className="min-h-screen text-white font-sans overflow-x-hidden" style={{ backgroundColor: COLORS.pageBackground }}>
       <style>{`::selection { background-color: ${COLORS.textSelectionBackground}; color: #fff; }`}</style>
-      <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 px-6 py-4 flex justify-between items-center ${scrolled ? 'backdrop-blur-md border-b border-white/5 py-4' : 'bg-transparent py-6'}`} style={scrolled ? { backgroundColor: COLORS.navScrolledBg } : {}}>
+      {/* Floating glass nav: a rounded frosted bar centred below the top edge.
+          On desktop it only grows as wide as its content, so the logo and links
+          sit close together and away from the screen edges. */}
+      <nav className="fixed top-3 md:top-5 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none">
+      <div className={`pointer-events-auto w-full md:w-auto flex justify-between items-center gap-6 md:gap-14 rounded-full border px-5 md:px-8 py-3 backdrop-blur-xl backdrop-saturate-150 shadow-[0_8px_32px_rgba(0,0,0,0.35)] transition-all duration-500 ${scrolled ? 'bg-black/50 border-white/15' : 'bg-black/25 border-white/25'}`}>
         <div onClick={() => navigate('home')} className="cursor-pointer"><Logo variant="nav" /></div>
 
-        <div className="hidden md:flex items-center gap-8 text-sm font-medium" style={{ '--nav-active': COLORS.navLinkActive }}>
+        <div className="hidden md:flex items-center gap-7 text-sm font-medium" style={{ '--nav-active': COLORS.navLinkActive }}>
           <button onClick={() => navigate('home')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'home' ? 'text-[var(--nav-active)]' : ''}`}>Work</button>
           <button onClick={() => navigate('about')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'about' ? 'text-[var(--nav-active)]' : ''}`}>About</button>
           <button onClick={() => navigate('contact')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'contact' ? 'text-[var(--nav-active)]' : ''}`}>Contact</button>
@@ -1191,6 +1234,7 @@ const App = () => {
         <button className="md:hidden relative z-50" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
           {mobileMenuOpen ? <X size={28} /> : <Menu size={28} />}
         </button>
+      </div>
       </nav>
 
       <AnimatePresence>

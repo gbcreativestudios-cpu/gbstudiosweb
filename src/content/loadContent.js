@@ -54,6 +54,7 @@ export const resolveVideo = (v) => {
 
 export const resolveHeroMedia = (hero) => {
   if (!hero) return null;
+  if (hero.media_type === 'none') return null;
   if (hero.media_type === 'image' && hero.media_image) {
     return { type: 'image', url: hero.media_image };
   }

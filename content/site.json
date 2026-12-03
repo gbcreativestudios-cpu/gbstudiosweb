@@ -19,5 +19,12 @@
     "subheadline": "Ideas become extraordinary when they're free from convention. We create work that challenges expectations and earns attention."
   },
   "contactEmail": "gbcreativestudios@gmail.com",
-  "startYear": 2020
+  "navLogoHeight": 16,
+  "footerLogoHeight": 16,
+  "tickerLogoHeight": 40,
+  "tickerSpeed": 5,
+  "reviews": {
+    "bg_type": "color",
+    "bg_image": ""
+  }
 }

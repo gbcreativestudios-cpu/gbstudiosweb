@@ -220,7 +220,6 @@ collections:
         label: "General & Hero"
         file: "content/site.json"
         fields:
-          - { label: "Studio Founded Year", name: "startYear", widget: "number", hint: "Used to auto-calculate 'years of experience'." }
           - { label: "Contact Email", name: "contactEmail", widget: "string" }
           - label: "Brand Identity Intake Form URL"
             name: "brandIdentityFormUrl"
@@ -233,11 +232,13 @@ collections:
             widget: "image"
             required: false
             hint: "Shown in the top nav bar. Leave blank to keep the default 'GB STUDIOS' letter mark."
+          - { label: "Nav Logo Size (height in px)", name: "navLogoHeight", widget: "number", value_type: "int", min: 8, max: 120, default: 16, required: false, hint: "Bigger number = bigger logo. Default 16." }
           - label: "Footer Logo"
             name: "footerLogo"
             widget: "image"
             required: false
             hint: "Shown in the footer. Leave blank to keep the default 'GB STUDIOS' letter mark. Independent from the Nav Logo above — upload a different version (e.g. lighter, simplified) if you want."
+          - { label: "Footer Logo Size (height in px)", name: "footerLogoHeight", widget: "number", value_type: "int", min: 8, max: 120, default: 16, required: false, hint: "Independent from the nav logo. Default 16." }
           - label: "Favicon"
             name: "favicon"
             widget: "image"
@@ -247,6 +248,15 @@ collections:
             name: "brands"
             widget: "list"
             field: { label: "Logo", name: "logo", widget: "image" }
+          - { label: "Ticker Logo Size (height in px)", name: "tickerLogoHeight", widget: "number", value_type: "int", min: 12, max: 160, default: 40, required: false, hint: "Size of the logos in the moving brand strip. Default 40." }
+          - { label: "Ticker Speed (1 slow - 10 fast)", name: "tickerSpeed", widget: "number", value_type: "int", min: 1, max: 10, default: 5, required: false, hint: "How fast the brand logos scroll. Default 5." }
+          - label: "Reviews Section Background"
+            name: "reviews"
+            widget: "object"
+            required: false
+            fields:
+              - { label: "Background Type", name: "bg_type", widget: "select", options: ["color", "image"], default: "color", hint: "'color' keeps the blue background. 'image' uses the image below." }
+              - { label: "Background Image", name: "bg_image", widget: "image", required: false }
           - label: "Hero Section"
             name: "hero"
             widget: "object"
@@ -272,6 +282,16 @@ collections:
         fields:
           - { label: "About Page Headline", name: "heroTitle", widget: "string" }
           - { label: "About Page Subheadline", name: "heroSubtitle", widget: "text" }
+          - label: "About Page Background"
+            name: "heroMedia"
+            widget: "object"
+            required: false
+            hint: "Background behind the About headline. Independent from the home page hero."
+            fields:
+              - { label: "Background Type", name: "media_type", widget: "select", options: ["video", "image", "none"], default: "video" }
+              - { label: "Background Image (if type = image)", name: "media_image", widget: "image", required: false }
+              - { label: "Upload background video file (if type = video)", name: "media_video_upload", widget: "file", required: false, media_library: { config: { max_file_size: 314572800 } } }
+              - { label: "Or paste a background video URL", name: "media_video_url", widget: "string", required: false }
           - { label: "Why We Exist", name: "whyWeExist", widget: "text", required: false }
           - { label: "Our Goal", name: "ourGoal", widget: "text", required: false }
           - label: "Founder"
@@ -282,3 +302,5 @@ collections:
               - { label: "Title", name: "title", widget: "string" }
               - { label: "Photo", name: "image", widget: "image" }
               - { label: "Message / Quote", name: "message", widget: "text" }
+          - { label: "Show The Collective (team) section", name: "showCollective", widget: "boolean", default: true, hint: "Turn off to hide the whole team section on the About page." }
+          - { label: "Collective Section Title", name: "collectiveTitle", widget: "string", default: "The Collective", required: false }
