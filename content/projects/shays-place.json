@@ -27,26 +27,9 @@
         "text": "Shay's Place is a restaurant and superstore company that helps households and individuals solve their food and everyday-item problems, with a wide range of household products and a restaurant serving satisfying meals. The audience: married couples, families, bachelors and 9–5 workers who want hunger and household needs handled in one friendly place."
       },
       {
-        "type": "values",
-        "groups": [
-          {
-            "title": "Our Value",
-            "items": [
-              "Happiness",
-              "Love",
-              "Growth",
-              "Quality"
-            ]
-          },
-          {
-            "title": "Our Voice",
-            "items": [
-              "Reliability",
-              "Efficiency",
-              "Trust"
-            ]
-          }
-        ]
+        "type": "showcase",
+        "url": "/case-studies/shays-place/values.webp",
+        "drift": false
       },
       {
         "type": "section-heading",

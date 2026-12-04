@@ -737,6 +737,34 @@ const Swatch = ({ colour, index }) => {
   );
 };
 
+// Side-by-side images that always share the same height: each image's width is
+// proportional to its own aspect ratio, so mixed shapes line up with no stagger.
+const ImageRow = ({ images }) => {
+  const [ratios, setRatios] = useState({});
+  return (
+    <div className="flex flex-col md:flex-row gap-2">
+      {images.map((src, i) => (
+        <div
+          key={i}
+          className="rounded-[4px] overflow-hidden border border-white/10 md:min-w-0"
+          style={{ flex: `${ratios[i] || 1} 1 0%` }}
+        >
+          <img
+            src={src}
+            alt=""
+            loading="lazy"
+            className="w-full h-auto block"
+            onLoad={(e) => {
+              const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+              if (w && h) setRatios((r) => (r[i] ? r : { ...r, [i]: w / h }));
+            }}
+          />
+        </div>
+      ))}
+    </div>
+  );
+};
+
 const BlockRenderer = ({ block }) => {
   switch (block.type) {
     case 'text':
@@ -800,7 +828,7 @@ const BlockRenderer = ({ block }) => {
       return (
         <div>
           {block.text && <p className="text-lg md:text-xl font-light leading-relaxed text-white/70 max-w-3xl mb-10">{block.text}</p>}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
             {(block.colours || []).map((c, i) => <Swatch key={i} colour={c} index={i} />)}
           </div>
         </div>
@@ -837,12 +865,7 @@ const BlockRenderer = ({ block }) => {
         </figure>
       );
     case 'showcase-pair':
-      return (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div className="rounded-[4px] overflow-hidden border border-white/10"><DriftImage src={block.img1} /></div>
-          <div className="rounded-[4px] overflow-hidden border border-white/10"><DriftImage src={block.img2} /></div>
-        </div>
-      );
+      return <ImageRow images={[block.img1, block.img2, block.img3].filter(Boolean)} />;
     default:
       return null;
   }
