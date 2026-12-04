@@ -772,15 +772,15 @@ const BlockRenderer = ({ block }) => {
     case 'full-width-image':
     case 'image':
       return (
-        <div className="w-full rounded-2xl overflow-hidden border border-white/5" style={{ aspectRatio: block.ratio === '1:1' ? 1 / 1 : 21 / 9, backgroundColor: COLORS.projectDetailAssetCardBg }}>
+        <div className="w-full rounded-[4px] overflow-hidden border border-white/5" style={{ aspectRatio: block.ratio === '1:1' ? 1 / 1 : 21 / 9, backgroundColor: COLORS.projectDetailAssetCardBg }}>
           <UniversalMedia media={{ url: block.url, type: 'image' }} className="w-full h-full object-cover" />
         </div>
       );
     case 'two-column-image':
       return (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <div className="aspect-[4/5] rounded-2xl overflow-hidden border border-white/5"><SafeImage src={block.img1} className="w-full h-full object-cover" loading="lazy" /></div>
-          <div className="aspect-[4/5] rounded-2xl overflow-hidden border border-white/5"><SafeImage src={block.img2} className="w-full h-full object-cover" loading="lazy" /></div>
+          <div className="aspect-[4/5] rounded-[4px] overflow-hidden border border-white/5"><SafeImage src={block.img1} className="w-full h-full object-cover" loading="lazy" /></div>
+          <div className="aspect-[4/5] rounded-[4px] overflow-hidden border border-white/5"><SafeImage src={block.img2} className="w-full h-full object-cover" loading="lazy" /></div>
         </div>
       );
     case 'gallery':
@@ -793,14 +793,13 @@ const BlockRenderer = ({ block }) => {
       );
     case 'video':
       return (
-        <div className="w-full rounded-2xl overflow-hidden border border-white/5" style={{ aspectRatio: block.ratio === '1:1' ? 1 / 1 : 16 / 9, backgroundColor: COLORS.projectDetailAssetCardBg }}>
+        <div className="w-full rounded-[4px] overflow-hidden border border-white/5" style={{ aspectRatio: block.ratio === '1:1' ? 1 / 1 : 16 / 9, backgroundColor: COLORS.projectDetailAssetCardBg }}>
           <UniversalMedia media={resolveVideo(block)} className="w-full h-full object-cover" controls={false} muted={true} autoPlayInView={true} loop={true} />
         </div>
       );
     case 'section-heading':
       return (
-        <div className="flex items-end gap-6 border-t border-white/10 pt-10">
-          {block.number && <div className="text-6xl md:text-8xl font-bold tracking-tighter text-white/15 leading-none">{block.number}</div>}
+        <div className="border-t border-white/10 pt-10">
           <div>
             <h2 className="text-3xl md:text-5xl font-bold tracking-tight">{block.title}</h2>
             {block.subtitle && <p className="mt-3 text-white/50 text-lg max-w-2xl">{block.subtitle}</p>}
@@ -888,7 +887,7 @@ const ProjectDetailPage = ({ project, onBack }) => {
         </button>
 
         <div className="mb-24">
-          <div className="w-full rounded-3xl overflow-hidden mb-12 relative border border-white/5" style={{ aspectRatio: project.heroRatio === '16:9' ? 16 / 9 : 21 / 9 }}>
+          <div className="w-full rounded-[4px] overflow-hidden mb-12 relative border border-white/5" style={{ aspectRatio: project.heroRatio === '16:9' ? 16 / 9 : 21 / 9 }}>
             <SafeImage src={thumbUrl} alt={project.title} className="w-full h-full object-cover" />
             {project.heroRatio !== '16:9' && <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />}
           </div>
@@ -962,7 +961,7 @@ const ProjectDetailPage = ({ project, onBack }) => {
           {brandMotion && (
             <div className="border-t border-white/10 pt-16">
               <h3 className="text-3xl font-bold mb-8 tracking-tight">Brand Motion Anthem</h3>
-              <div className="w-full aspect-video border border-white/5 rounded-2xl overflow-hidden cursor-pointer group relative" style={{ backgroundColor: COLORS.projectDetailAssetCardBg }} onClick={() => setPlayingVideo(brandMotion)}>
+              <div className="w-full aspect-video border border-white/5 rounded-[4px] overflow-hidden cursor-pointer group relative" style={{ backgroundColor: COLORS.projectDetailAssetCardBg }} onClick={() => setPlayingVideo(brandMotion)}>
                 <UniversalMedia media={brandMotion} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity" autoPlayInView={false} />
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                   <div className="w-16 h-16 rounded-full bg-black/50 backdrop-blur-md flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity border border-white/20">

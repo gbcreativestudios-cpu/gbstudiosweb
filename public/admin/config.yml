@@ -111,11 +111,10 @@ collections:
                     name: "images"
                     widget: "list"
                     field: { label: "Image", name: "image", widget: "image" }
-              - label: "Section Heading (number + title)"
+              - label: "Section Heading (title + subtitle)"
                 name: "section-heading"
                 widget: "object"
                 fields:
-                  - { label: "Number (e.g. 01)", name: "number", widget: "string", required: false }
                   - { label: "Title", name: "title", widget: "string" }
                   - { label: "Subtitle", name: "subtitle", widget: "string", required: false }
               - label: "Text + Image (split)"

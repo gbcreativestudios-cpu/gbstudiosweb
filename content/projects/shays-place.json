@@ -18,7 +18,6 @@
     "blocks": [
       {
         "type": "section-heading",
-        "number": "01",
         "title": "The Brand",
         "subtitle": "A restaurant and superstore built around one feeling: happiness."
       },
@@ -33,7 +32,6 @@
       },
       {
         "type": "section-heading",
-        "number": "02",
         "title": "The Logo",
         "subtitle": "A wordmark with a smile, designed to carry the brand's value of happiness."
       },
@@ -64,7 +62,6 @@
       },
       {
         "type": "section-heading",
-        "number": "03",
         "title": "Colour",
         "subtitle": "Colours that mirror the emotions and actions of the audience."
       },
@@ -101,7 +98,6 @@
       },
       {
         "type": "section-heading",
-        "number": "04",
         "title": "Typography",
         "subtitle": "Bonn BF, bold, fun and eye-catching, like the brand icon."
       },
@@ -112,7 +108,6 @@
       },
       {
         "type": "section-heading",
-        "number": "05",
         "title": "Pattern",
         "subtitle": "Patterns built from the logo mark for packaging and campaigns."
       },
@@ -126,7 +121,6 @@
       },
       {
         "type": "section-heading",
-        "number": "06",
         "title": "In the World",
         "subtitle": "The identity applied across merchandise, packaging, signage and stationery."
       },
