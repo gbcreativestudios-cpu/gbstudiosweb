@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useScroll, useTransform, useInView } from 'framer-motion';
+import { motion, AnimatePresence, useScroll, useTransform, useInView, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight, ArrowUpRight, Play, X, Menu, Instagram,
   Twitter, Linkedin, CheckCircle2, ChevronLeft,
@@ -658,6 +658,85 @@ const TestimonialsMarquee = () => {
 
 // --- DYNAMIC PROJECT PAGE BUILDER ---
 
+
+// --- CASE STUDY BLOCKS ---
+// Scroll-reveal wrapper: gentle fade-up, once. Skipped for reduced-motion users.
+const Reveal = ({ children, delay = 0, className = '' }) => {
+  const reduce = useReducedMotion();
+  if (reduce) return <div className={className}>{children}</div>;
+  return (
+    <motion.div
+      className={className}
+      initial={{ opacity: 0, y: 28 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '0px 0px -80px 0px' }}
+      transition={{ duration: 0.8, delay, ease: [0.22, 1, 0.36, 1] }}
+    >
+      {children}
+    </motion.div>
+  );
+};
+
+// Image that settles from a slight zoom as it scrolls through the viewport.
+const DriftImage = ({ src, alt = '', drift = true, className = '', ratio }) => {
+  const ref = useRef(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
+  const scale = useTransform(scrollYProgress, [0, 0.5, 1], [1.07, 1.02, 1.07]);
+  const y = useTransform(scrollYProgress, [0, 1], ['-2%', '2%']);
+  const animate = drift && !reduce;
+  return (
+    <div ref={ref} className={`overflow-hidden ${className}`} style={ratio ? { aspectRatio: ratio } : undefined}>
+      <motion.div style={animate ? { scale, y } : undefined} className={ratio ? 'w-full h-full' : ''}>
+        <SafeImage src={src} alt={alt} loading="lazy" className={ratio ? 'w-full h-full object-cover block' : 'w-full h-auto block'} />
+      </motion.div>
+    </div>
+  );
+};
+
+const hexToRgb = (hex) => {
+  const h = (hex || '').replace('#', '');
+  if (h.length !== 6) return null;
+  const n = parseInt(h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+const isLight = (hex) => {
+  const c = hexToRgb(hex);
+  return c ? (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) > 160 : false;
+};
+
+const Swatch = ({ colour, index }) => {
+  const [copied, setCopied] = useState(false);
+  const reduce = useReducedMotion();
+  const rgb = hexToRgb(colour.hex);
+  const light = isLight(colour.hex);
+  const copy = () => {
+    try { navigator.clipboard.writeText(colour.hex); } catch (e) {}
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1400);
+  };
+  return (
+    <motion.button
+      type="button"
+      onClick={copy}
+      initial={reduce ? false : { opacity: 0, y: 36 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '0px 0px -60px 0px' }}
+      transition={{ duration: 0.7, delay: index * 0.09, ease: [0.22, 1, 0.36, 1] }}
+      className="group relative text-left rounded-[4px] p-5 md:p-6 aspect-[4/5] md:aspect-[3/4] flex flex-col justify-between border border-white/10 overflow-hidden transition-transform duration-500 hover:-translate-y-1"
+      style={{ backgroundColor: colour.hex, color: light ? '#141414' : '#ffffff' }}
+      aria-label={`Copy ${colour.name} ${colour.hex}`}
+    >
+      <span className="text-[11px] uppercase tracking-[0.2em] opacity-70">{colour.role}</span>
+      <span>
+        <span className="block text-xl md:text-2xl font-bold tracking-tight mb-2">{colour.name}</span>
+        <span className="block text-sm font-mono opacity-80">{copied ? 'Copied' : colour.hex.toUpperCase()}</span>
+        {rgb && <span className="block text-xs font-mono opacity-60 mt-0.5">RGB {rgb.join(' · ')}</span>}
+      </span>
+    </motion.button>
+  );
+};
+
 const BlockRenderer = ({ block }) => {
   switch (block.type) {
     case 'text':
@@ -690,6 +769,80 @@ const BlockRenderer = ({ block }) => {
           <UniversalMedia media={resolveVideo(block)} className="w-full h-full object-cover" controls={false} muted={true} autoPlayInView={true} loop={true} />
         </div>
       );
+    case 'section-heading':
+      return (
+        <div className="flex items-end gap-6 border-t border-white/10 pt-10">
+          {block.number && <div className="text-6xl md:text-8xl font-bold tracking-tighter text-white/15 leading-none">{block.number}</div>}
+          <div>
+            <h2 className="text-3xl md:text-5xl font-bold tracking-tight">{block.title}</h2>
+            {block.subtitle && <p className="mt-3 text-white/50 text-lg max-w-2xl">{block.subtitle}</p>}
+          </div>
+        </div>
+      );
+    case 'split': {
+      const imgRight = block.side !== 'left';
+      const bg = block.image_bg === 'light' ? '#f4f4f2' : block.image_bg === 'dark' ? '#141414' : 'transparent';
+      return (
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-14 items-center">
+          <div className={`md:col-span-5 ${imgRight ? '' : 'md:order-2'}`}>
+            {block.title && <h3 className="text-2xl md:text-3xl font-bold tracking-tight mb-5">{block.title}</h3>}
+            <p className="text-lg md:text-xl font-light leading-relaxed text-white/70 whitespace-pre-line">{block.text}</p>
+          </div>
+          <div className={`md:col-span-7 ${imgRight ? '' : 'md:order-1'}`}>
+            <div className="rounded-[4px] overflow-hidden border border-white/10" style={{ backgroundColor: bg }}>
+              <DriftImage src={block.image} drift={block.image_bg === 'none' || !block.image_bg} />
+            </div>
+          </div>
+        </div>
+      );
+    }
+    case 'colour-palette':
+      return (
+        <div>
+          {block.text && <p className="text-lg md:text-xl font-light leading-relaxed text-white/70 max-w-3xl mb-10">{block.text}</p>}
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            {(block.colours || []).map((c, i) => <Swatch key={i} colour={c} index={i} />)}
+          </div>
+        </div>
+      );
+    case 'values':
+      return (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-white/10 rounded-[4px] overflow-hidden border border-white/10">
+          {(block.groups || []).map((g, gi) => (
+            <div key={gi} className="bg-black p-8 md:p-12">
+              <div className="text-white/40 uppercase tracking-widest text-sm mb-6">{g.title}</div>
+              <ul className="space-y-3">
+                {(g.items || []).map((it, ii) => (
+                  <motion.li
+                    key={ii}
+                    initial={{ opacity: 0, x: -16 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.6, delay: ii * 0.08 + gi * 0.1 }}
+                    className="text-3xl md:text-5xl font-bold tracking-tight"
+                  >{it}</motion.li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      );
+    case 'showcase':
+      return (
+        <figure>
+          <div className="rounded-[4px] overflow-hidden border border-white/10" style={block.bg ? { backgroundColor: block.bg } : undefined}>
+            <DriftImage src={block.url} drift={block.drift !== false} />
+          </div>
+          {block.caption && <figcaption className="mt-3 text-sm text-white/40">{block.caption}</figcaption>}
+        </figure>
+      );
+    case 'showcase-pair':
+      return (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="rounded-[4px] overflow-hidden border border-white/10"><DriftImage src={block.img1} /></div>
+          <div className="rounded-[4px] overflow-hidden border border-white/10"><DriftImage src={block.img2} /></div>
+        </div>
+      );
     default:
       return null;
   }
@@ -713,9 +866,9 @@ const ProjectDetailPage = ({ project, onBack }) => {
         </button>
 
         <div className="mb-24">
-          <div className="w-full aspect-[21/9] rounded-3xl overflow-hidden mb-12 relative border border-white/5">
+          <div className="w-full rounded-3xl overflow-hidden mb-12 relative border border-white/5" style={{ aspectRatio: project.heroRatio === '16:9' ? 16 / 9 : 21 / 9 }}>
             <SafeImage src={thumbUrl} alt={project.title} className="w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />
+            {project.heroRatio !== '16:9' && <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />}
           </div>
 
           <div className="flex flex-col md:flex-row gap-12 justify-between">
@@ -758,9 +911,9 @@ const ProjectDetailPage = ({ project, onBack }) => {
           {project.content.blocks && project.content.blocks.length > 0 && (
             <div className="space-y-16">
               {project.content.blocks.map((block, idx) => (
-                <div key={idx} className={project.category === 'Music Covers' && block.type !== 'text' ? 'max-w-4xl mx-auto' : ''}>
+                <Reveal key={idx} className={project.category === 'Music Covers' && block.type !== 'text' ? 'max-w-4xl mx-auto' : ''}>
                   <BlockRenderer block={block} />
-                </div>
+                </Reveal>
               ))}
             </div>
           )}
