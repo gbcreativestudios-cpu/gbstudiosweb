@@ -154,7 +154,6 @@ collections:
                 widget: "object"
                 fields:
                   - { label: "Image", name: "url", widget: "image" }
-                  - { label: "Caption", name: "caption", widget: "string", required: false }
                   - { label: "Background colour (optional, hex)", name: "bg", widget: "string", required: false }
                   - { label: "Subtle zoom while scrolling", name: "drift", widget: "boolean", default: true }
               - label: "Image Row (2-3 images, matched heights)"

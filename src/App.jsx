@@ -861,7 +861,6 @@ const BlockRenderer = ({ block }) => {
           <div className="rounded-[4px] overflow-hidden border border-white/10" style={block.bg ? { backgroundColor: block.bg } : undefined}>
             <DriftImage src={block.url} drift={block.drift !== false} />
           </div>
-          {block.caption && <figcaption className="mt-3 text-sm text-white/40">{block.caption}</figcaption>}
         </figure>
       );
     case 'showcase-pair':
@@ -932,12 +931,18 @@ const ProjectDetailPage = ({ project, onBack }) => {
           )}
 
           {project.content.blocks && project.content.blocks.length > 0 && (
-            <div className="space-y-16">
-              {project.content.blocks.map((block, idx) => (
-                <Reveal key={idx} className={project.category === 'Music Covers' && block.type !== 'text' ? 'max-w-4xl mx-auto' : ''}>
-                  <BlockRenderer block={block} />
-                </Reveal>
-              ))}
+            <div>
+              {project.content.blocks.map((block, idx, arr) => {
+                const visual = (b) => ['showcase', 'showcase-pair', 'image', 'full-width-image', 'two-column-image', 'gallery', 'video'].includes(b?.type);
+                // Stacked images sit tight together; text and headings keep generous space.
+                const gap = idx === 0 ? '' : (visual(block) && visual(arr[idx - 1]) ? 'mt-2' : 'mt-16');
+                const narrow = project.category === 'Music Covers' && block.type !== 'text' ? 'max-w-4xl mx-auto' : '';
+                return (
+                  <Reveal key={idx} className={`${gap} ${narrow}`}>
+                    <BlockRenderer block={block} />
+                  </Reveal>
+                );
+              })}
             </div>
           )}
 

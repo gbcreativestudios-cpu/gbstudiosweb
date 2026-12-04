@@ -50,20 +50,17 @@
         "type": "showcase",
         "url": "/case-studies/shays-place/lockups.webp",
         "bg": "#ffffff",
-        "drift": false,
-        "caption": "Logo lockups: primary, vertical, horizontal, badge and favicon"
+        "drift": false
       },
       {
         "type": "showcase",
         "url": "/case-studies/shays-place/logo-colour.webp",
-        "drift": false,
-        "caption": "Colour usage on light, dark and photographic backgrounds"
+        "drift": false
       },
       {
         "type": "showcase",
         "url": "/case-studies/shays-place/dont.webp",
-        "drift": false,
-        "caption": "Logo don'ts"
+        "drift": false
       },
       {
         "type": "section-heading",
