@@ -827,7 +827,7 @@ const BlockRenderer = ({ block }) => {
       return (
         <div>
           {block.text && <p className="text-lg md:text-xl font-light leading-relaxed text-white/70 max-w-3xl mb-10">{block.text}</p>}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+          <div className="grid grid-cols-2 md:[grid-template-columns:repeat(var(--n),minmax(0,1fr))] gap-2" style={{ '--n': Math.min((block.colours || []).length || 1, 6) }}>
             {(block.colours || []).map((c, i) => <Swatch key={i} colour={c} index={i} />)}
           </div>
         </div>

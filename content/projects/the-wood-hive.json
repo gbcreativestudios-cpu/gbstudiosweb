@@ -1,0 +1,210 @@
+{
+  "title": "The Wood Hive",
+  "client": "The Wood Hive",
+  "year": "2025",
+  "category": "Brand Identity",
+  "industry": "Space Development & Interiors",
+  "heroRatio": "16:9",
+  "thumbnail": "/case-studies/the-wood-hive/cover.webp",
+  "services": [
+    "Brand Identity",
+    "Logo Design",
+    "Brand Guidelines",
+    "Pattern Design",
+    "Mockups"
+  ],
+  "content": {
+    "strategy": "To position The Wood Hive as a premium space-development brand through an identity that reflects structural intelligence, intentional craftsmanship and professional reliability, clearly differentiating it from furniture-based wood brands.",
+    "blocks": [
+      {
+        "type": "section-heading",
+        "title": "The Brand",
+        "subtitle": "A space-development company that shapes environments rather than furniture."
+      },
+      {
+        "type": "text",
+        "text": "The Wood Hive is a space-development company specializing in basement finishing, interior wood structures, and custom event installations. Rooted in the intelligence and order of a hive, the brand approaches every project as a system where each element is designed to function seamlessly within a larger whole. Its work is guided by precision, collaboration, and attention to detail, resulting in spaces that feel warm, purposeful, and built to last."
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/the-wood-hive/mission-vision.webp",
+        "drift": false
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/the-wood-hive/voice-tone.webp",
+        "drift": false
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/the-wood-hive/personality.webp",
+        "drift": false
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/the-wood-hive/core-values.webp",
+        "drift": false
+      },
+      {
+        "type": "section-heading",
+        "title": "The Logo",
+        "subtitle": "A hive's modular order, translated into an architectural symbol."
+      },
+      {
+        "type": "text",
+        "text": "The repeated vertical elements reference interior framing, spatial partition and the systematic approach used in space transformation. A discreet WH monogram is revealed through the flow of the strokes, and one emphasised structural unit marks the point where function meets finish."
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/the-wood-hive/logo-photo.webp",
+        "drift": true
+      },
+      {
+        "type": "showcase-pair",
+        "img1": "/case-studies/the-wood-hive/logo-primary.webp",
+        "img2": "/case-studies/the-wood-hive/logo-on-brown.webp"
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/the-wood-hive/logo-colours.webp",
+        "drift": false
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/the-wood-hive/grid.webp",
+        "drift": false
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/the-wood-hive/rationale.webp",
+        "drift": false
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/the-wood-hive/clear-space.webp",
+        "drift": false
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/the-wood-hive/lockups.webp",
+        "drift": false
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/the-wood-hive/misuse.webp",
+        "drift": false
+      },
+      {
+        "type": "section-heading",
+        "title": "Colour",
+        "subtitle": "Warm wood tones balanced by a calm, structured blue."
+      },
+      {
+        "type": "colour-palette",
+        "text": "Primary colours carry the warmth of timber and the glow of finished interiors. Secondary blues add structure and contrast. Tap a swatch to copy its hex code.",
+        "colours": [
+          {
+            "name": "Wood Brown",
+            "hex": "#592D10",
+            "role": "Primary"
+          },
+          {
+            "name": "Craft Amber",
+            "hex": "#D88B36",
+            "role": "Primary"
+          },
+          {
+            "name": "Honey Gold",
+            "hex": "#EDB65F",
+            "role": "Primary"
+          },
+          {
+            "name": "Sky Blue",
+            "hex": "#7EB5D6",
+            "role": "Secondary"
+          },
+          {
+            "name": "Ocean Blue",
+            "hex": "#2A75A9",
+            "role": "Secondary"
+          },
+          {
+            "name": "Midnight Navy",
+            "hex": "#1B3357",
+            "role": "Secondary"
+          }
+        ]
+      },
+      {
+        "type": "section-heading",
+        "title": "Typography",
+        "subtitle": "Nalieta for headings, Inter for everything else."
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/the-wood-hive/typography.webp",
+        "drift": false
+      },
+      {
+        "type": "section-heading",
+        "title": "Pattern",
+        "subtitle": "A line pattern drawn from the structure of the mark."
+      },
+      {
+        "type": "showcase-pair",
+        "img1": "/case-studies/the-wood-hive/pattern-white.webp",
+        "img2": "/case-studies/the-wood-hive/pattern-colour.webp"
+      },
+      {
+        "type": "section-heading",
+        "title": "In the World",
+        "subtitle": "The identity applied across signage, digital, merchandise, stationery and social."
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/the-wood-hive/mock-wall-sign.webp",
+        "drift": true
+      },
+      {
+        "type": "showcase-pair",
+        "img1": "/case-studies/the-wood-hive/mock-laptop.webp",
+        "img2": "/case-studies/the-wood-hive/mock-tablet.webp"
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/the-wood-hive/mock-reception.webp",
+        "drift": true
+      },
+      {
+        "type": "showcase-pair",
+        "img1": "/case-studies/the-wood-hive/mock-banner.webp",
+        "img2": "/case-studies/the-wood-hive/mock-billboard.webp"
+      },
+      {
+        "type": "showcase-pair",
+        "img1": "/case-studies/the-wood-hive/mock-polo.webp",
+        "img2": "/case-studies/the-wood-hive/mock-bucket-hat.webp"
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/the-wood-hive/mock-buttons.webp",
+        "drift": true
+      },
+      {
+        "type": "showcase-pair",
+        "img1": "/case-studies/the-wood-hive/mock-envelope.webp",
+        "img2": "/case-studies/the-wood-hive/mock-notebook.webp"
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/the-wood-hive/mock-cards.webp",
+        "drift": true
+      },
+      {
+        "type": "showcase-pair",
+        "img1": "/case-studies/the-wood-hive/mock-social-profile.webp",
+        "img2": "/case-studies/the-wood-hive/mock-social-posts.webp"
+      }
+    ]
+  }
+}
