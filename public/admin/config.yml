@@ -51,6 +51,7 @@ collections:
         widget: "image"
         required: false
         hint: "Leave blank to auto-use the first image from the content blocks below."
+      - { label: "Hero image ratio", name: "heroRatio", widget: "select", options: ["21:9", "16:9"], default: "21:9", required: false, hint: "Use 16:9 for covers with text near the top/bottom so nothing is cropped." }
       - label: "Services"
         name: "services"
         widget: "list"
@@ -110,6 +111,58 @@ collections:
                     name: "images"
                     widget: "list"
                     field: { label: "Image", name: "image", widget: "image" }
+              - label: "Section Heading (number + title)"
+                name: "section-heading"
+                widget: "object"
+                fields:
+                  - { label: "Number (e.g. 01)", name: "number", widget: "string", required: false }
+                  - { label: "Title", name: "title", widget: "string" }
+                  - { label: "Subtitle", name: "subtitle", widget: "string", required: false }
+              - label: "Text + Image (split)"
+                name: "split"
+                widget: "object"
+                fields:
+                  - { label: "Title", name: "title", widget: "string", required: false }
+                  - { label: "Text", name: "text", widget: "text" }
+                  - { label: "Image", name: "image", widget: "image" }
+                  - { label: "Image side", name: "side", widget: "select", options: ["right", "left"], default: "right" }
+                  - { label: "Image card background", name: "image_bg", widget: "select", options: ["none", "light", "dark"], default: "none", hint: "Use light/dark for logos on transparent or flat backgrounds." }
+              - label: "Colour Palette"
+                name: "colour-palette"
+                widget: "object"
+                fields:
+                  - { label: "Intro text", name: "text", widget: "text", required: false }
+                  - label: "Colours"
+                    name: "colours"
+                    widget: "list"
+                    fields:
+                      - { label: "Name", name: "name", widget: "string" }
+                      - { label: "Hex (e.g. #FC2C03)", name: "hex", widget: "string" }
+                      - { label: "Role", name: "role", widget: "select", options: ["Primary", "Secondary", "Neutral", "Accent"], default: "Primary" }
+              - label: "Values / Two Lists"
+                name: "values"
+                widget: "object"
+                fields:
+                  - label: "Groups"
+                    name: "groups"
+                    widget: "list"
+                    fields:
+                      - { label: "Heading", name: "title", widget: "string" }
+                      - { label: "Items", name: "items", widget: "list", field: { label: "Item", name: "item", widget: "string" } }
+              - label: "Showcase Image (full width, natural ratio, subtle motion)"
+                name: "showcase"
+                widget: "object"
+                fields:
+                  - { label: "Image", name: "url", widget: "image" }
+                  - { label: "Caption", name: "caption", widget: "string", required: false }
+                  - { label: "Background colour (optional, hex)", name: "bg", widget: "string", required: false }
+                  - { label: "Subtle zoom while scrolling", name: "drift", widget: "boolean", default: true }
+              - label: "Showcase Pair (two images side by side)"
+                name: "showcase-pair"
+                widget: "object"
+                fields:
+                  - { label: "Image 1", name: "img1", widget: "image" }
+                  - { label: "Image 2", name: "img2", widget: "image" }
               - label: "Video"
                 name: "video"
                 widget: "object"
