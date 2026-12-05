@@ -1,0 +1,133 @@
+{
+  "title": "Culture & Capital Advisory",
+  "client": "Culture & Capital Advisory",
+  "year": "2026",
+  "category": "Brand Identity",
+  "industry": "Strategic Advisory",
+  "heroRatio": "16:9",
+  "thumbnail": "/case-studies/culture-and-capital/cover.webp",
+  "services": [
+    "Brand Identity",
+    "Logo Design",
+    "Brand Guidelines"
+  ],
+  "content": {
+    "strategy": "To evolve Culture & Capital Advisory into a trusted strategic partner for growing businesses, with an identity that communicates clarity, structure and people-centred advisory.",
+    "blocks": [
+      {
+        "type": "section-heading",
+        "title": "The Brand",
+        "subtitle": "A strategic advisory firm built on three systems: strategy, capital and culture."
+      },
+      {
+        "type": "text",
+        "text": "Culture & Capital Advisory helps organizations gain clarity, strengthen operations and scale with strategic confidence. The firm partners with founder-led businesses, startups, professional service firms, family-owned enterprises and mission-driven organizations, from financial clarity and strategic roadmaps to operational systems and fractional leadership support."
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/culture-and-capital/mission-vision.webp",
+        "drift": false
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/culture-and-capital/core-values.webp",
+        "drift": false
+      },
+      {
+        "type": "section-heading",
+        "title": "The Logo",
+        "subtitle": "Two Cs merged into one continuous, human form."
+      },
+      {
+        "type": "text",
+        "text": "The mark combines the two C initials of Culture & Capital into a single unified monogram. Its continuous curved structure suggests fluidity and approachability, while the overlapping forms create depth and reinforce the idea of cultural alignment and financial direction working together."
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/culture-and-capital/rationale.webp",
+        "drift": false
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/culture-and-capital/grid.webp",
+        "drift": false
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/culture-and-capital/variations.webp",
+        "drift": false
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/culture-and-capital/colour-usage.webp",
+        "drift": false
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/culture-and-capital/mark-tiles.webp",
+        "drift": false
+      },
+      {
+        "type": "showcase-pair",
+        "img1": "/case-studies/culture-and-capital/logo-tiles-1.webp",
+        "img2": "/case-studies/culture-and-capital/logo-tiles-2.webp"
+      },
+      {
+        "type": "section-heading",
+        "title": "Colour",
+        "subtitle": "A restrained, warm neutral palette with a single confident accent."
+      },
+      {
+        "type": "colour-palette",
+        "text": "Charcoal, stone and linen carry the brand with calm and clarity. The coral accent is used sparingly to add energy. Tap a swatch to copy its hex code.",
+        "colours": [
+          {
+            "name": "Charcoal",
+            "hex": "#30302F",
+            "role": "Primary"
+          },
+          {
+            "name": "Stone",
+            "hex": "#76726A",
+            "role": "Primary"
+          },
+          {
+            "name": "Linen",
+            "hex": "#F4EDE4",
+            "role": "Primary"
+          },
+          {
+            "name": "Coral",
+            "hex": "#E45F3C",
+            "role": "Accent"
+          }
+        ]
+      },
+      {
+        "type": "section-heading",
+        "title": "Typography",
+        "subtitle": "Canela for the logo and headings, Avenir for body and sub-headings."
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/culture-and-capital/type-primary.webp",
+        "drift": false
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/culture-and-capital/type-secondary.webp",
+        "drift": false
+      },
+      {
+        "type": "section-heading",
+        "title": "Social",
+        "subtitle": "The identity in use on a professional profile."
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/culture-and-capital/social-profile.webp",
+        "drift": true
+      }
+    ]
+  }
+}
