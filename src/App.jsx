@@ -318,7 +318,7 @@ const LightboxVideoPlayer = ({ video, onClose }) => {
       </button>
       <motion.div
         initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
-        transition={{ type: "spring", damping: 25, stiffness: 200 }}
+        transition={{ duration: 0.4, ease: [0.4, 0, 0.2, 1] }}
         className={`relative w-full max-w-6xl max-h-[90vh] flex items-center justify-center overflow-hidden rounded-xl`}
         style={{ aspectRatio: video.ratio === '9:16' ? 9 / 16 : video.ratio === '1:1' ? 1 / 1 : 16 / 9, backgroundColor: COLORS.lightboxBg }}
       >
@@ -670,7 +670,7 @@ const Reveal = ({ children, delay = 0, className = '' }) => {
       initial={{ opacity: 0, y: 28 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '0px 0px -80px 0px' }}
-      transition={{ duration: 0.8, delay, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.8, delay, ease: [0.4, 0, 0.2, 1] }}
     >
       {children}
     </motion.div>
@@ -719,11 +719,12 @@ const Swatch = ({ colour, index }) => {
     <motion.button
       type="button"
       onClick={copy}
-      initial={reduce ? false : { opacity: 0, y: 36 }}
+      initial={reduce ? false : { opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
+      whileHover={{ y: -4, transition: { duration: 0.35, ease: [0.4, 0, 0.2, 1] } }}
       viewport={{ once: true, margin: '0px 0px -60px 0px' }}
-      transition={{ duration: 0.7, delay: index * 0.09, ease: [0.22, 1, 0.36, 1] }}
-      className="group relative text-left rounded-[4px] p-5 md:p-6 aspect-[4/5] md:aspect-[3/4] flex flex-col justify-between border border-white/10 overflow-hidden transition-transform duration-500 hover:-translate-y-1"
+      transition={{ duration: 0.9, delay: index * 0.12, ease: [0.4, 0, 0.2, 1] }}
+      className="group relative text-left rounded-[4px] p-5 md:p-6 aspect-[4/5] md:aspect-[3/4] flex flex-col justify-between border border-white/10 overflow-hidden"
       style={{ backgroundColor: colour.hex, color: light ? '#141414' : '#ffffff' }}
       aria-label={`Copy ${colour.name} ${colour.hex}`}
     >
@@ -889,7 +890,7 @@ const ProjectDetailPage = ({ project, onBack }) => {
         <div className="mb-24">
           <div className="w-full rounded-[4px] overflow-hidden mb-12 relative border border-white/5" style={{ aspectRatio: project.heroRatio === '16:9' ? 16 / 9 : 21 / 9 }}>
             <SafeImage src={thumbUrl} alt={project.title} className="w-full h-full object-cover" />
-            {project.heroRatio !== '16:9' && <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />}
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />
           </div>
 
           <div className="flex flex-col md:flex-row gap-12 justify-between">
