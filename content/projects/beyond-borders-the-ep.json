@@ -1,0 +1,17 @@
+{
+  "title": "Beyond Borders – The EP",
+  "client": "Endibanton",
+  "category": "Music Covers",
+  "cardShape": "1:1",
+  "openAs": "slides",
+  "cardMedia": {
+    "media": "/music-covers/beyond-borders-the-ep.webp"
+  },
+  "bannerMedia": {
+    "media": "/music-covers/beyond-borders-the-ep.webp"
+  },
+  "slides": [
+    "/music-covers/beyond-borders-the-ep.webp",
+    "/music-covers/beyond-borders-tracklist.webp"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "title": "Hold Me Down",
+  "client": "Pizzy de Gogetta",
+  "category": "Music Covers",
+  "cardShape": "1:1",
+  "openAs": "slides",
+  "cardMedia": {
+    "media": "/music-covers/hold-me-down.webp"
+  },
+  "bannerMedia": {
+    "media": "/music-covers/hold-me-down.webp"
+  },
+  "slides": [
+    "/music-covers/hold-me-down.webp"
+  ]
+}

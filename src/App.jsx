@@ -8,7 +8,7 @@ import {
 import { createPortal } from 'react-dom';
 import {
   SITE, ABOUT_CMS, PROJECTS, CATEGORIES, MOTION_PROJECTS, TESTIMONIALS, TEAM,
-  resolveVideo, resolveHeroMedia, resolveProjectMedia, detectMediaType, getSlides, opensAsSlides
+  resolveVideo, resolveHeroMedia, resolveProjectMedia, detectMediaType, getSlides, opensAsSlides, cardRatioOf
 } from './content/loadContent.js';
 
 // --- THEME ---
@@ -567,14 +567,13 @@ const ProjectCard = ({ project, onClick }) => {
   return (
     <>
     <motion.div
-      layout
       initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
       whileHover={{ y: -10 }}
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
       className="group cursor-pointer flex flex-col gap-4"
       onClick={() => (asSlides ? setViewerOpen(true) : onClick(project))}
     >
-      <div className="relative aspect-[1080/1350] overflow-hidden rounded-[4px] border border-white/5" style={{ backgroundColor: COLORS.projectCardBg }}>
+      <div className="relative overflow-hidden rounded-[4px] border border-white/5" style={{ aspectRatio: cardRatioOf(project), backgroundColor: COLORS.projectCardBg }}>
         <ProjectMedia media={cardMedia} alt={project.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity duration-500" />
         <div className="absolute top-4 left-4 px-3 py-1 bg-black/50 backdrop-blur-md rounded-full text-xs font-medium border border-white/10 uppercase tracking-wide text-white">{project.category}</div>
@@ -597,12 +596,48 @@ const ProjectCard = ({ project, onClick }) => {
   );
 };
 
-const WorkSection = ({ onProjectSelect }) => {
+
+// Balanced masonry: cards keep their own shape (square covers, 4:5 posters) and
+// each next card goes under the currently shortest column, so reading order
+// stays left-to-right and nothing is cropped.
+const useColumnCount = () => {
+  const calc = () => (typeof window === 'undefined' ? 3 : window.innerWidth >= 1024 ? 3 : window.innerWidth >= 768 ? 2 : 1);
+  const [n, setN] = useState(calc);
+  useEffect(() => {
+    const on = () => setN(calc());
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return n;
+};
+
+const MasonryGrid = ({ projects, onSelect }) => {
+  const count = useColumnCount();
+  const cols = Array.from({ length: count }, () => ({ h: 0, items: [] }));
+  projects.forEach((p) => {
+    const target = cols.reduce((m, c) => (c.h < m.h ? c : m), cols[0]);
+    target.items.push(p);
+    target.h += 1 / cardRatioOf(p) + 0.3; // card height relative to width + title block
+  });
+  return (
+    <div className="flex items-start gap-x-2">
+      {cols.map((c, i) => (
+        <div key={i} className="flex-1 min-w-0 flex flex-col gap-y-12">
+          {c.items.map((p) => <ProjectCard key={p.id} project={p} onClick={onSelect} />)}
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, initialCategory = 'All' }) => {
   const categories = ['All', 'Motion', ...CATEGORIES.map(c => c.name)];
-  const [activeCategory, setActiveCategory] = useState('All');
+  const [activeCategory, setActiveCategory] = useState(initialCategory);
   const [playingVideo, setPlayingVideo] = useState(null);
 
-  const filteredProjects = activeCategory === 'All' ? PROJECTS : PROJECTS.filter(p => p.category === activeCategory);
+  const matching = activeCategory === 'All' ? PROJECTS : PROJECTS.filter(p => p.category === activeCategory);
+  const filteredProjects = limit ? matching.slice(0, limit) : matching;
+  useEffect(() => { if (standalone) window.scrollTo(0, 0); }, []);
 
   const renderMotionSubcategories = () => (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-24 w-full">
@@ -638,13 +673,13 @@ const WorkSection = ({ onProjectSelect }) => {
   );
 
   return (
-    <section id="work" className="py-24 px-6 max-w-[1400px] mx-auto min-h-screen">
+    <section id="work" className={`px-6 max-w-[1400px] mx-auto min-h-screen ${standalone ? 'pt-36 pb-24' : 'py-24'}`}>
       <div className="flex flex-col mb-16 gap-8">
         <h2
           className="text-4xl md:text-6xl font-bold tracking-tight pb-2 max-w-max bg-clip-text text-transparent"
           style={{ backgroundImage: `linear-gradient(to right, ${COLORS.workHeadingGradientFrom}, ${COLORS.workHeadingGradientVia}, ${COLORS.workHeadingGradientTo})` }}
         >
-          Selected Work
+          {standalone ? 'All Work' : 'Selected Work'}
         </h2>
         <div className="flex flex-wrap gap-2">
           {categories.map(cat => (
@@ -662,13 +697,19 @@ const WorkSection = ({ onProjectSelect }) => {
 
       <AnimatePresence mode="wait">
         {activeCategory === 'Motion' ? renderMotionSubcategories() : (
-          <motion.div key="standard-grid" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-12">
-            {filteredProjects.map((project) => (
-              <ProjectCard key={project.id} project={project} onClick={onProjectSelect} />
-            ))}
+          <motion.div key={`grid-${activeCategory}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <MasonryGrid projects={filteredProjects} onSelect={onProjectSelect} />
           </motion.div>
         )}
       </AnimatePresence>
+
+      {onViewAll && (
+        <div className="flex justify-center mt-20">
+          <MagneticButton variant="secondary" onClick={() => onViewAll(activeCategory)}>
+            View all projects <ArrowRight size={18} className="ml-2" />
+          </MagneticButton>
+        </div>
+      )}
 
       <AnimatePresence>
         {playingVideo && <LightboxVideoPlayer video={playingVideo} onClose={() => setPlayingVideo(null)} />}
@@ -1498,6 +1539,7 @@ const ContactPage = ({ onBack }) => {
 const App = () => {
   const [currentRoute, setCurrentRoute] = useState('home');
   const [selectedProject, setSelectedProject] = useState(null);
+  const [workCategory, setWorkCategory] = useState('All');
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -1522,8 +1564,9 @@ const App = () => {
     link.href = SITE.favicon;
   }, []);
 
-  const navigate = (route, project = null) => {
+  const navigate = (route, project = null, category = 'All') => {
     setSelectedProject(project);
+    setWorkCategory(category);
     setCurrentRoute(route);
     setMobileMenuOpen(false);
   };
@@ -1570,10 +1613,15 @@ const App = () => {
             <motion.div key="home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: -50 }} transition={{ duration: 0.5 }}>
               <Hero onNavigate={navigate} />
               <BrandTicker />
-              <WorkSection onProjectSelect={(p) => navigate('project', p)} />
+              <WorkSection limit={9} onViewAll={(cat) => navigate('work', null, cat)} onProjectSelect={(p) => navigate('project', p)} />
               <ProcessSection />
               <PushingBoundariesSection />
               <TestimonialsMarquee />
+            </motion.div>
+          )}
+          {currentRoute === 'work' && (
+            <motion.div key={`work-${workCategory}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
+              <WorkSection standalone initialCategory={workCategory} onProjectSelect={(p) => navigate('project', p)} />
             </motion.div>
           )}
           {currentRoute === 'about' && (

@@ -15,9 +15,21 @@ const unwrap = (mod) => mod.default ?? mod;
 export const SITE = unwrap(Object.values(siteModule)[0]);
 export const ABOUT_CMS = unwrap(Object.values(aboutModule)[0]);
 
+// Home-page order: featured projects first, then newest year first.
+const yearOf = (p) => parseInt(p.year, 10) || 0;
 export const PROJECTS = Object.values(projectModules)
   .map(unwrap)
-  .map((p, i) => ({ id: p.id || `project-${i}`, ...p }));
+  .map((p, i) => ({ id: p.id || `project-${i}`, ...p }))
+  .sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || yearOf(b) - yearOf(a) || String(a.title).localeCompare(String(b.title)));
+
+// Card shape: Music Covers default to square, everything else to 1080x1350 (4:5).
+// A project's own "Card shape" setting wins.
+export const cardRatioOf = (project) => {
+  const shape = project.cardShape;
+  if (shape === '1:1') return 1;
+  if (shape === '4:5') return 1080 / 1350;
+  return project.category === 'Music Covers' ? 1 : 1080 / 1350;
+};
 
 // The list of project category names/order lives entirely in the CMS now —
 // editing, adding, or removing an entry under "Project Categories" updates

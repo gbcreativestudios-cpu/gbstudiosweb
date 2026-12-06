@@ -1,0 +1,16 @@
+{
+  "title": "Why Me?",
+  "client": "Pizzy de Gogetta",
+  "category": "Music Covers",
+  "cardShape": "1:1",
+  "openAs": "slides",
+  "cardMedia": {
+    "media": "/music-covers/why-me.webp"
+  },
+  "bannerMedia": {
+    "media": "/music-covers/why-me.webp"
+  },
+  "slides": [
+    "/music-covers/why-me.webp"
+  ]
+}

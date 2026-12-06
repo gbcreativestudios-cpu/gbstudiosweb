@@ -1,0 +1,16 @@
+{
+  "title": "Zilly & Zeel EP",
+  "client": "Two Tigers",
+  "category": "Music Covers",
+  "cardShape": "1:1",
+  "openAs": "slides",
+  "cardMedia": {
+    "media": "/music-covers/zilly-and-zeel-ep.webp"
+  },
+  "bannerMedia": {
+    "media": "/music-covers/zilly-and-zeel-ep.webp"
+  },
+  "slides": [
+    "/music-covers/zilly-and-zeel-ep.webp"
+  ]
+}

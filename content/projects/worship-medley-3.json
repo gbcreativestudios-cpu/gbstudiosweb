@@ -1,0 +1,16 @@
+{
+  "title": "Worship Medley 3.0",
+  "client": "Juliana Andrews ft. Esther Akinsanya",
+  "category": "Music Covers",
+  "cardShape": "1:1",
+  "openAs": "slides",
+  "cardMedia": {
+    "media": "/music-covers/worship-medley-3.webp"
+  },
+  "bannerMedia": {
+    "media": "/music-covers/worship-medley-3.webp"
+  },
+  "slides": [
+    "/music-covers/worship-medley-3.webp"
+  ]
+}
