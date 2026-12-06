@@ -1,0 +1,37 @@
+{
+  "title": "PCEE Live in Berlin",
+  "client": "City of Yanos",
+  "category": "Event Visuals",
+  "industry": "Live Music / Nightlife",
+  "cardMedia": {
+    "media": "/case-studies/pcee-live-berlin/card.webp"
+  },
+  "bannerMedia": {
+    "media": "/case-studies/pcee-live-berlin/banner.webp"
+  },
+  "heroRatio": "16:9",
+  "services": [
+    "Event Poster Design",
+    "Artist & DJ Announcements",
+    "Motion Graphics",
+    "Stage LED Visuals"
+  ],
+  "content": {
+    "problem": "A one-night Afrobeats show in Berlin needed to feel like a major event. It also had to carry several partner brands without becoming cluttered.",
+    "strategy": "Lead with the artist. One strong portrait sets the tone, and every later release (DJ line-ups, confirmations, teasers) keeps the same green-to-gold backdrop so the campaign reads as one story.",
+    "solution": "A bold type-led poster system with a clear hierarchy: artist, date, venue, partners. The same look extends into DJ announcement cards, motion teasers and the stage LED visuals on the night.",
+    "blocks": [
+      {
+        "type": "section-heading",
+        "title": "The Campaign",
+        "subtitle": "Main poster and DJ line-up announcements."
+      },
+      {
+        "type": "showcase-pair",
+        "img1": "/case-studies/pcee-live-berlin/main-poster.webp",
+        "img2": "/case-studies/pcee-live-berlin/dj-jb1.webp"
+      }
+    ],
+    "results": "A complete event campaign: main poster, DJ announcements, motion teasers and stage LED visuals, all under one recognisable look."
+  }
+}
