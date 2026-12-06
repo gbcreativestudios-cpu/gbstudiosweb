@@ -1,0 +1,16 @@
+{
+  "title": "All White Experience",
+  "client": "Afrocom",
+  "year": "2026",
+  "category": "Event Visuals",
+  "openAs": "slides",
+  "cardMedia": {
+    "media": "/event-posters/all-white-experience.webp"
+  },
+  "bannerMedia": {
+    "media": "/event-posters/all-white-experience.webp"
+  },
+  "slides": [
+    "/event-posters/all-white-experience.webp"
+  ]
+}

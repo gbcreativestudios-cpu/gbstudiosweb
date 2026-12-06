@@ -1,0 +1,16 @@
+{
+  "title": "Hot Gyal Summer",
+  "client": "Fever",
+  "year": "2026",
+  "category": "Event Visuals",
+  "openAs": "slides",
+  "cardMedia": {
+    "media": "/event-posters/hot-gyal-summer.webp"
+  },
+  "bannerMedia": {
+    "media": "/event-posters/hot-gyal-summer.webp"
+  },
+  "slides": [
+    "/event-posters/hot-gyal-summer.webp"
+  ]
+}

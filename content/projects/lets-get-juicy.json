@@ -1,0 +1,15 @@
+{
+  "title": "Let's Get Juicy",
+  "client": "Supreem Nights",
+  "category": "Event Visuals",
+  "openAs": "slides",
+  "cardMedia": {
+    "media": "/event-posters/lets-get-juicy.webp"
+  },
+  "bannerMedia": {
+    "media": "/event-posters/lets-get-juicy.webp"
+  },
+  "slides": [
+    "/event-posters/lets-get-juicy.webp"
+  ]
+}
