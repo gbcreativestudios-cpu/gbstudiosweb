@@ -61,3 +61,25 @@ export const resolveHeroMedia = (hero) => {
   const url = hero.media_video_upload || hero.media_video_url;
   return url ? { url } : null;
 };
+
+// Project card thumbnail and project-page banner are two independent media
+// slots (cardMedia / bannerMedia). Each takes an uploaded file (image, GIF or
+// video) or a pasted link. Type is detected from the link, so no switch needed.
+const VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogv)$/i;
+export const detectMediaType = (url) => {
+  const clean = (url || '').split('?')[0].split('#')[0];
+  if (/youtube\.com|youtu\.be/.test(url || '')) return 'youtube';
+  if (/vimeo\.com/.test(url || '')) return 'vimeo';
+  if (VIDEO_EXT.test(clean)) return 'video';
+  return 'image';
+};
+
+const slotUrl = (slot) => (slot && (slot.media || slot.video_url)) || '';
+
+// slot = 'cardMedia' | 'bannerMedia'. Falls back to the older single
+// `thumbnail` field so existing projects keep working.
+export const resolveProjectMedia = (project, slot) => {
+  const other = slot === 'bannerMedia' ? 'cardMedia' : 'bannerMedia';
+  const url = slotUrl(project[slot]) || project.thumbnail || (slot === 'bannerMedia' ? slotUrl(project[other]) : '');
+  return url ? { url, type: detectMediaType(url) } : null;
+};

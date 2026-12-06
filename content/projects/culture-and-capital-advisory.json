@@ -4,8 +4,13 @@
   "year": "2026",
   "category": "Brand Identity",
   "industry": "Strategic Advisory",
+  "cardMedia": {
+    "media": "/case-studies/culture-and-capital/cover.webp"
+  },
+  "bannerMedia": {
+    "media": "/case-studies/culture-and-capital/cover.webp"
+  },
   "heroRatio": "16:9",
-  "thumbnail": "/case-studies/culture-and-capital/cover.webp",
   "services": [
     "Brand Identity",
     "Logo Design",

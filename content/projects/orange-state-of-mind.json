@@ -4,7 +4,12 @@
   "year": "2026",
   "category": "Music Covers",
   "industry": "ENTERTAINMENT",
-  "thumbnail": "/uploads/osom-2-.webp",
+  "cardMedia": {
+    "media": "/uploads/osom-2-.webp"
+  },
+  "bannerMedia": {
+    "media": "/uploads/osom-2-.webp"
+  },
   "services": [],
   "content": {
     "brandMotion": {

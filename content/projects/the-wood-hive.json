@@ -4,8 +4,13 @@
   "year": "2025",
   "category": "Brand Identity",
   "industry": "Space Development & Interiors",
+  "cardMedia": {
+    "media": "/case-studies/the-wood-hive/cover.webp"
+  },
+  "bannerMedia": {
+    "media": "/case-studies/the-wood-hive/cover.webp"
+  },
   "heroRatio": "16:9",
-  "thumbnail": "/case-studies/the-wood-hive/cover.webp",
   "services": [
     "Brand Identity",
     "Logo Design",

@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import {
   SITE, ABOUT_CMS, PROJECTS, CATEGORIES, MOTION_PROJECTS, TESTIMONIALS, TEAM,
-  resolveVideo, resolveHeroMedia
+  resolveVideo, resolveHeroMedia, resolveProjectMedia, detectMediaType
 } from './content/loadContent.js';
 
 // --- THEME ---
@@ -136,7 +136,14 @@ const FALLBACK_IMAGE = 'https://picsum.photos/seed/gb-studios-fallback/800/1000'
 // --- UTILITY COMPONENTS & HELPERS ---
 
 const getThumbnail = (project) => {
-  if (project.thumbnail) return project.thumbnail;
+  // Still image for places that can't show video (e.g. thumbnail strips):
+  // the card thumbnail if it is an image, else the banner, else the legacy field.
+  const isStill = (u) => u && detectMediaType(u) === 'image';
+  const card = project.cardMedia?.media || project.cardMedia?.video_url;
+  const banner = project.bannerMedia?.media || project.bannerMedia?.video_url;
+  if (isStill(card)) return card;
+  if (isStill(banner)) return banner;
+  if (isStill(project.thumbnail)) return project.thumbnail;
 
   const fullWidthImg = project.content?.blocks?.find(b => b.type === 'full-width-image' || b.type === 'image');
   if (fullWidthImg) return fullWidthImg.url;
@@ -306,6 +313,15 @@ const UniversalMedia = ({ media, className, muted = true, loop = true, controls 
   return <SafeImage src={media.url} alt={media.title || "Media"} className={className} loading="lazy" />;
 };
 
+// Card thumbnail / page banner: image, GIF or video, chosen per project in the CMS.
+const pickProjectMedia = (project, slot) =>
+  resolveProjectMedia(project, slot) || { url: getThumbnail(project), type: 'image' };
+
+const ProjectMedia = ({ media, alt, className }) => {
+  if (media.type === 'image') return <SafeImage src={media.url} alt={alt} className={className} loading="lazy" />;
+  return <UniversalMedia media={media} className={`${className} pointer-events-none`} muted loop controls={false} />;
+};
+
 const LightboxVideoPlayer = ({ video, onClose }) => {
   if (!video) return null;
   return (
@@ -436,7 +452,7 @@ const BrandTicker = () => {
 };
 
 const ProjectCard = ({ project, onClick }) => {
-  const thumbUrl = getThumbnail(project);
+  const cardMedia = pickProjectMedia(project, 'cardMedia');
   return (
     <motion.div
       layout
@@ -447,7 +463,7 @@ const ProjectCard = ({ project, onClick }) => {
       onClick={() => onClick(project)}
     >
       <div className="relative aspect-[4/5] overflow-hidden rounded-[4px] border border-white/5" style={{ backgroundColor: COLORS.projectCardBg }}>
-        <SafeImage src={thumbUrl} alt={project.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy" />
+        <ProjectMedia media={cardMedia} alt={project.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity duration-500" />
         <div className="absolute top-4 left-4 px-3 py-1 bg-black/50 backdrop-blur-md rounded-full text-xs font-medium border border-white/10 uppercase tracking-wide text-white">{project.category}</div>
         <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10">
@@ -877,7 +893,7 @@ const ProjectDetailPage = ({ project, onBack }) => {
 
   if (!project) return null;
 
-  const thumbUrl = getThumbnail(project);
+  const bannerMedia = pickProjectMedia(project, 'bannerMedia');
   const brandMotion = project.content.brandMotion?.active ? resolveVideo(project.content.brandMotion) : null;
 
   return (
@@ -889,7 +905,7 @@ const ProjectDetailPage = ({ project, onBack }) => {
 
         <div className="mb-24">
           <div className="w-full rounded-[4px] overflow-hidden mb-12 relative border border-white/5" style={{ aspectRatio: project.heroRatio === '16:9' ? 16 / 9 : 21 / 9 }}>
-            <SafeImage src={thumbUrl} alt={project.title} className="w-full h-full object-cover" />
+            <ProjectMedia media={bannerMedia} alt={project.title} className="w-full h-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />
           </div>
 

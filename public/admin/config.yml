@@ -46,12 +46,23 @@ collections:
         value_field: "{{name}}"
         hint: "Pick which category this project belongs to. To rename, add, or remove categories themselves, use the 'Project Categories' section instead."
       - { label: "Industry", name: "industry", widget: "string", required: false }
-      - label: "Thumbnail"
-        name: "thumbnail"
-        widget: "image"
+      - label: "Card Thumbnail (home page & Work grid)"
+        name: "cardMedia"
+        widget: "object"
         required: false
-        hint: "Leave blank to auto-use the first image from the content blocks below."
-      - { label: "Hero image ratio", name: "heroRatio", widget: "select", options: ["21:9", "16:9"], default: "21:9", required: false, hint: "Use 16:9 for covers with text near the top/bottom so nothing is cropped." }
+        summary: "{{fields.media}}"
+        fields:
+          - { label: "Image, GIF or video file", name: "media", widget: "file", required: false, media_library: { config: { max_file_size: 314572800 } }, hint: "Shown on the project card. Photos, GIFs and videos (mp4/webm) all work. Videos play muted on loop. Leave blank to use the first image from the content blocks." }
+          - { label: "Or paste a link (direct .mp4/.webm, image, YouTube or Vimeo)", name: "video_url", widget: "string", required: false }
+      - label: "Project Banner (top of the opened project page)"
+        name: "bannerMedia"
+        widget: "object"
+        required: false
+        summary: "{{fields.media}}"
+        fields:
+          - { label: "Image, GIF or video file", name: "media", widget: "file", required: false, media_library: { config: { max_file_size: 314572800 } }, hint: "Independent from the card thumbnail. Photos, GIFs and videos (mp4/webm) all work. Videos play muted on loop. If empty, the card thumbnail is used." }
+          - { label: "Or paste a link (direct .mp4/.webm, image, YouTube or Vimeo)", name: "video_url", widget: "string", required: false }
+      - { label: "Banner ratio", name: "heroRatio", widget: "select", options: ["21:9", "16:9"], default: "21:9", required: false, hint: "Shape of the banner on the opened page. Use 16:9 for covers with text near the top/bottom so nothing is cropped." }
       - label: "Services"
         name: "services"
         widget: "list"

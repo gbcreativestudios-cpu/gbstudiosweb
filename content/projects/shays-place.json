@@ -4,8 +4,13 @@
   "year": "2023",
   "category": "Brand Identity",
   "industry": "Food & Retail",
+  "cardMedia": {
+    "media": "/case-studies/shays-place/cover.webp"
+  },
+  "bannerMedia": {
+    "media": "/case-studies/shays-place/cover.webp"
+  },
   "heroRatio": "16:9",
-  "thumbnail": "/case-studies/shays-place/cover.webp",
   "services": [
     "Brand Identity",
     "Logo Design",
