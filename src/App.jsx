@@ -570,15 +570,15 @@ const ProjectCard = ({ project, onClick }) => {
       initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
       whileHover={{ y: -10 }}
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-      className="group cursor-pointer flex flex-col gap-4"
+      className="group cursor-pointer flex flex-col gap-2.5 md:gap-3"
       onClick={() => (asSlides ? setViewerOpen(true) : onClick(project))}
     >
       <div className="relative overflow-hidden rounded-[4px] border border-white/5" style={{ aspectRatio: cardRatioOf(project), backgroundColor: COLORS.projectCardBg }}>
         <ProjectMedia media={cardMedia} alt={project.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity duration-500" />
-        <div className="absolute top-4 left-4 px-3 py-1 bg-black/50 backdrop-blur-md rounded-full text-xs font-medium border border-white/10 uppercase tracking-wide text-white">{project.category}</div>
+        <div className="absolute top-2 left-2 md:top-4 md:left-4 px-2 md:px-3 py-0.5 md:py-1 bg-black/50 backdrop-blur-md rounded-full text-[10px] md:text-xs font-medium border border-white/10 uppercase tracking-wide text-white">{project.category}</div>
         {asSlides && slides.length > 1 && (
-          <div className="absolute top-4 right-4 px-2.5 py-1 bg-black/50 backdrop-blur-md rounded-full text-xs font-medium border border-white/10 text-white flex items-center gap-1.5" title="Swipe through"><Layers size={13} />{slides.length}</div>
+          <div className="absolute top-2 right-2 md:top-4 md:right-4 px-2 md:px-2.5 py-0.5 md:py-1 bg-black/50 backdrop-blur-md rounded-full text-[10px] md:text-xs font-medium border border-white/10 text-white flex items-center gap-1.5" title="Swipe through"><Layers size={13} />{slides.length}</div>
         )}
         <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10">
           <div className="w-16 h-16 rounded-full flex items-center justify-center text-white transform scale-50 group-hover:scale-100 transition-transform duration-500 ease-out shadow-xl" style={{ backgroundColor: COLORS.projectCardHoverIconBg, boxShadow: `0 20px 25px -5px ${COLORS.projectCardHoverIconBg}4d` }}>
@@ -587,8 +587,8 @@ const ProjectCard = ({ project, onClick }) => {
         </div>
       </div>
       <div>
-        <h3 className="text-2xl font-semibold tracking-tight">{project.title}</h3>
-        <p className="text-white/50 text-sm mt-1">{[project.client, project.year].filter(Boolean).join(' \u2014 ')}</p>
+        <h3 className="text-base md:text-2xl font-semibold tracking-tight leading-tight">{project.title}</h3>
+        <p className="text-white/50 text-xs md:text-sm mt-0.5">{[project.client, project.year].filter(Boolean).join(' \u2014 ')}</p>
       </div>
     </motion.div>
     <AnimatePresence>{viewerOpen && <SlideViewer project={project} slides={slides} onClose={() => setViewerOpen(false)} />}</AnimatePresence>
@@ -601,7 +601,7 @@ const ProjectCard = ({ project, onClick }) => {
 // each next card goes under the currently shortest column, so reading order
 // stays left-to-right and nothing is cropped.
 const useColumnCount = () => {
-  const calc = () => (typeof window === 'undefined' ? 3 : window.innerWidth >= 1024 ? 3 : window.innerWidth >= 768 ? 2 : 1);
+  const calc = () => (typeof window === 'undefined' ? 3 : window.innerWidth >= 1024 ? 3 : window.innerWidth >= 768 ? 2 : 2);
   const [n, setN] = useState(calc);
   useEffect(() => {
     const on = () => setN(calc());
@@ -617,12 +617,12 @@ const MasonryGrid = ({ projects, onSelect }) => {
   projects.forEach((p) => {
     const target = cols.reduce((m, c) => (c.h < m.h ? c : m), cols[0]);
     target.items.push(p);
-    target.h += 1 / cardRatioOf(p) + 0.3; // card height relative to width + title block
+    target.h += 1 / cardRatioOf(p) + 0.2; // card height relative to width + title block
   });
   return (
     <div className="flex items-start gap-x-2">
       {cols.map((c, i) => (
-        <div key={i} className="flex-1 min-w-0 flex flex-col gap-y-12">
+        <div key={i} className="flex-1 min-w-0 flex flex-col gap-y-5 md:gap-y-6">
           {c.items.map((p) => <ProjectCard key={p.id} project={p} onClick={onSelect} />)}
         </div>
       ))}
