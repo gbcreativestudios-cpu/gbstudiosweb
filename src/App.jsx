@@ -417,6 +417,31 @@ const Hero = ({ onNavigate }) => {
   );
 };
 
+// Fade on all four edges (left/right and top/bottom).
+const FADE_MASK_ALL = {
+  WebkitMaskImage: 'linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 14%, #000 86%, transparent 100%)',
+  maskImage: 'linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 14%, #000 86%, transparent 100%)',
+  WebkitMaskComposite: 'source-in',
+  maskComposite: 'intersect',
+};
+
+// One strip of project thumbnails, scrolled with a CSS (compositor) animation so it
+// stays smooth on phones. The list is repeated so half the track is a seamless loop.
+const MarqueeRow = ({ items, duration = 130, reverse = false }) => {
+  const copies = [...items, ...items, ...items, ...items];
+  return (
+    <div className="flex">
+      <div className={`marquee-track gap-2.5 ${reverse ? 'marquee-reverse' : ''}`} style={{ '--marquee-duration': `${duration}s` }}>
+        {copies.map((img, i) => (
+          <div key={i} className="w-[150px] h-[210px] md:w-[240px] md:h-[300px] rounded-[4px] overflow-hidden flex-shrink-0 border border-white/5">
+            <SafeImage src={img} className="w-full h-full object-cover" alt="Project snapshot" decoding="async" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 const BrandTicker = () => {
   const brands = (SITE.brands || []).filter(Boolean);
   // 6 copies so each half is wide enough to fill the content area before looping
@@ -727,8 +752,9 @@ const ProcessSection = () => {
   ];
 
   const allThumbnails = PROJECTS.map(p => getThumbnail(p)).filter(Boolean);
-  // 4 copies: -50% of the track is then exactly 2 copies, so the loop is seamless
-  const tickerItems = [...allThumbnails, ...allThumbnails, ...allThumbnails, ...allThumbnails];
+  // Two rows going opposite ways; the second row uses a different order.
+  const rowA = allThumbnails;
+  const rowB = [...allThumbnails].reverse();
 
   return (
     <section className="py-24 overflow-hidden" style={{ backgroundColor: COLORS.processSectionBg }}>
@@ -752,14 +778,9 @@ const ProcessSection = () => {
       </div>
 
       <div className="max-w-[1400px] mx-auto px-6">
-        <div className="overflow-hidden flex" style={FADE_MASK}>
-          <motion.div animate={{ x: ["0%", "-50%"] }} transition={{ ease: "linear", duration: 40, repeat: Infinity }} className="flex gap-2.5 min-w-max">
-            {tickerItems.map((img, i) => (
-              <div key={i} className="w-[200px] h-[280px] md:w-[280px] md:h-[400px] rounded-[4px] overflow-hidden flex-shrink-0 border border-white/5">
-                <SafeImage src={img} className="w-full h-full object-cover" loading="lazy" alt="Project snapshot" />
-              </div>
-            ))}
-          </motion.div>
+        <div className="overflow-hidden flex flex-col gap-2.5 py-6" style={FADE_MASK_ALL}>
+          <MarqueeRow items={rowA} duration={130} />
+          <MarqueeRow items={rowB} duration={150} reverse />
         </div>
       </div>
     </section>

@@ -24,3 +24,9 @@ html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
 .lenis.lenis-stopped { overflow: hidden; }
+
+/* Project strip marquee (runs on the compositor, so it doesn't stutter on phones) */
+.marquee-track { display: flex; width: max-content; animation: marquee-scroll var(--marquee-duration, 130s) linear infinite; will-change: transform; backface-visibility: hidden; }
+.marquee-reverse { animation-direction: reverse; }
+@keyframes marquee-scroll { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
+@media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } }

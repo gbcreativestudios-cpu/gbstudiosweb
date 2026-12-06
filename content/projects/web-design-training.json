@@ -26,24 +26,14 @@
         "subtitle": "The main enrolment flyer and three posts, each with its own reason to join."
       },
       {
-        "type": "showcase",
-        "url": "/case-studies/web-training/main-flyer.webp",
-        "drift": false
+        "type": "showcase-pair",
+        "img1": "/case-studies/web-training/main-flyer.webp",
+        "img2": "/case-studies/web-training/no-coding.webp"
       },
       {
-        "type": "showcase",
-        "url": "/case-studies/web-training/no-coding.webp",
-        "drift": false
-      },
-      {
-        "type": "showcase",
-        "url": "/case-studies/web-training/earn-while-you-learn.webp",
-        "drift": false
-      },
-      {
-        "type": "showcase",
-        "url": "/case-studies/web-training/grow-your-business.webp",
-        "drift": false
+        "type": "showcase-pair",
+        "img1": "/case-studies/web-training/earn-while-you-learn.webp",
+        "img2": "/case-studies/web-training/grow-your-business.webp"
       },
       {
         "type": "section-heading",
@@ -51,14 +41,9 @@
         "subtitle": "The tutor profile and the class timetable."
       },
       {
-        "type": "showcase",
-        "url": "/case-studies/web-training/about.webp",
-        "drift": false
-      },
-      {
-        "type": "showcase",
-        "url": "/case-studies/web-training/timetable.webp",
-        "drift": false
+        "type": "showcase-pair",
+        "img1": "/case-studies/web-training/about.webp",
+        "img2": "/case-studies/web-training/timetable.webp"
       }
     ],
     "results": "A complete, consistent campaign kit delivered as six ready-to-post pieces. It lets the training be promoted across Instagram, WhatsApp and the web with one recognisable look, from first impression to the class timetable."
