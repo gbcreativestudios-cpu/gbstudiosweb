@@ -1097,6 +1097,12 @@ const ProjectDetailPage = ({ project, onBack }) => {
               <div className="md:col-span-8 text-2xl font-light leading-relaxed">{project.content.strategy}</div>
             </div>
           )}
+          {project.content.solution && (
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start border-t border-white/10 pt-16">
+              <div className="md:col-span-4 text-white/40 uppercase tracking-widest text-sm font-medium">The Solution</div>
+              <div className="md:col-span-8 text-2xl font-light leading-relaxed">{project.content.solution}</div>
+            </div>
+          )}
           {project.content.identityDevelopment && (
             <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start border-t border-white/10 pt-16">
               <div className="md:col-span-4 text-white/40 uppercase tracking-widest text-sm font-medium">Identity Dev.</div>

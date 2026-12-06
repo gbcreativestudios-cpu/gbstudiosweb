@@ -1,0 +1,48 @@
+{
+  "title": "Intensive Website Design/Dev Training",
+  "client": "Daniel Ajayi",
+  "category": "Campaign Visuals",
+  "industry": "Education / Web Training",
+  "cardMedia": {
+    "media": "/case-studies/web-training/main-flyer.webp"
+  },
+  "bannerMedia": {
+    "media": "/case-studies/web-training/banner.webp"
+  },
+  "heroRatio": "16:9",
+  "services": [
+    "Campaign Design",
+    "Social Media Visuals",
+    "Flyer Design"
+  ],
+  "content": {
+    "problem": "Web design is often seen as something only coders can do. Daniel Ajayi's 2-month, no-code training needed to speak to beginners, business owners and side-hustlers without scaring them off.",
+    "strategy": "One offer, four angles. Each post leads with a different motivation: removing the fear of coding, earning while learning, growing a business online, and trusting the tutor. All of them point to the same enrolment flyer.",
+    "solution": "A purple, grid-based visual system built around a bold 3D asterisk motif and a rounded UI language. Clear one-line headlines, benefit pills and a consistent logo placement keep every piece recognisable at a glance.",
+    "blocks": [
+      {
+        "type": "section-heading",
+        "title": "Core Assets",
+        "subtitle": "The enrolment flyer, tutor profile and class timetable."
+      },
+      {
+        "type": "showcase-pair",
+        "img1": "/case-studies/web-training/about.webp",
+        "img2": "/case-studies/web-training/main-flyer.webp",
+        "img3": "/case-studies/web-training/timetable.webp"
+      },
+      {
+        "type": "section-heading",
+        "title": "Social Series",
+        "subtitle": "Three posts, three reasons to join."
+      },
+      {
+        "type": "showcase-pair",
+        "img1": "/case-studies/web-training/no-coding.webp",
+        "img2": "/case-studies/web-training/earn-while-you-learn.webp",
+        "img3": "/case-studies/web-training/grow-your-business.webp"
+      }
+    ],
+    "results": "A complete, consistent campaign kit delivered as six ready-to-post pieces. It lets the training be promoted across Instagram, WhatsApp and the web with one recognisable look, from first impression to the class timetable."
+  }
+}

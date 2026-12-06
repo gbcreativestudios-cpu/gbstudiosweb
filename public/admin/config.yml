@@ -87,6 +87,7 @@ collections:
         fields:
           - { label: "Problem", name: "problem", widget: "text", required: false }
           - { label: "Approach", name: "approach", widget: "text", required: false }
+          - { label: "Solution", name: "solution", widget: "text", required: false }
           - { label: "Strategy", name: "strategy", widget: "text", required: false }
           - { label: "Identity Development", name: "identityDevelopment", widget: "text", required: false }
           - { label: "Outcome", name: "outcome", widget: "text", required: false }
