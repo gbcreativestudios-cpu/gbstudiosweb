@@ -22,28 +22,13 @@
     "blocks": [
       {
         "type": "section-heading",
-        "title": "Core Assets",
-        "subtitle": "The enrolment flyer, tutor profile and class timetable."
+        "title": "The Campaign",
+        "subtitle": "The main enrolment flyer and three posts, each with its own reason to join."
       },
       {
         "type": "showcase",
         "url": "/case-studies/web-training/main-flyer.webp",
         "drift": false
-      },
-      {
-        "type": "showcase",
-        "url": "/case-studies/web-training/about.webp",
-        "drift": false
-      },
-      {
-        "type": "showcase",
-        "url": "/case-studies/web-training/timetable.webp",
-        "drift": false
-      },
-      {
-        "type": "section-heading",
-        "title": "Social Series",
-        "subtitle": "Three posts, three reasons to join."
       },
       {
         "type": "showcase",
@@ -58,6 +43,21 @@
       {
         "type": "showcase",
         "url": "/case-studies/web-training/grow-your-business.webp",
+        "drift": false
+      },
+      {
+        "type": "section-heading",
+        "title": "Tutor & Schedule",
+        "subtitle": "The tutor profile and the class timetable."
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/web-training/about.webp",
+        "drift": false
+      },
+      {
+        "type": "showcase",
+        "url": "/case-studies/web-training/timetable.webp",
         "drift": false
       }
     ],
