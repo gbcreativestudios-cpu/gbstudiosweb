@@ -420,12 +420,12 @@ const Hero = ({ onNavigate }) => {
 // Deep fade on all four edges. Two separate masks (sides, then top/bottom) on nested
 // elements, which is more reliable than combining two masks on one element.
 const FADE_SIDES = {
-  WebkitMaskImage: 'linear-gradient(to right, transparent 0%, #000 38%, #000 62%, transparent 100%)',
-  maskImage: 'linear-gradient(to right, transparent 0%, #000 38%, #000 62%, transparent 100%)',
+  WebkitMaskImage: 'linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%)',
+  maskImage: 'linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%)',
 };
 const FADE_VERTICAL = {
-  WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 38%, #000 62%, transparent 100%)',
-  maskImage: 'linear-gradient(to bottom, transparent 0%, #000 38%, #000 62%, transparent 100%)',
+  WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 26%, #000 74%, transparent 100%)',
+  maskImage: 'linear-gradient(to bottom, transparent 0%, #000 26%, #000 74%, transparent 100%)',
 };
 
 // One strip of project thumbnails, scrolled with a CSS (compositor) animation so it
@@ -782,7 +782,7 @@ const ProcessSection = () => {
 
       <div className="max-w-[1400px] mx-auto px-6">
         <div className="overflow-hidden" style={FADE_SIDES}>
-          <div className="flex flex-col gap-1 py-10" style={FADE_VERTICAL}>
+          <div className="flex flex-col gap-1 py-8" style={FADE_VERTICAL}>
             <MarqueeRow items={rowA} duration={130} />
             <MarqueeRow items={rowB} duration={150} reverse />
           </div>
