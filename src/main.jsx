@@ -18,6 +18,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 try {
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const lenis = new Lenis({ duration: 1.15, smoothWheel: true });
+    window.__lenis = lenis; // lets overlays pause page scrolling while open
     const raf = (t) => { lenis.raf(t); requestAnimationFrame(raf); };
     requestAnimationFrame(raf);
   }

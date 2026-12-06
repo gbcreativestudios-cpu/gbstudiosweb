@@ -80,6 +80,18 @@ const slotUrl = (slot) => (slot && (slot.media || slot.video_url)) || '';
 // `thumbnail` field so existing projects keep working.
 export const resolveProjectMedia = (project, slot) => {
   const other = slot === 'bannerMedia' ? 'cardMedia' : 'bannerMedia';
-  const url = slotUrl(project[slot]) || project.thumbnail || (slot === 'bannerMedia' ? slotUrl(project[other]) : '');
+  const url = slotUrl(project[slot]) || project.thumbnail || (slot === 'bannerMedia' ? slotUrl(project[other]) : '') || getSlides(project)[0]?.url || '';
   return url ? { url, type: detectMediaType(url) } : null;
 };
+
+// "Slide viewer" projects have no page of their own: clicking the card opens a
+// swipeable viewer. `slides` is one file, or several picked at once in the CMS.
+export const getSlides = (project) => {
+  const raw = project.slides;
+  const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  return list
+    .map((u) => (typeof u === 'string' ? u : u?.media || u?.image || ''))
+    .filter(Boolean)
+    .map((url) => ({ url, type: detectMediaType(url) }));
+};
+export const opensAsSlides = (project) => project.openAs === 'slides' && getSlides(project).length > 0;

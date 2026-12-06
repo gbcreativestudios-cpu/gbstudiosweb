@@ -3,11 +3,12 @@ import { motion, AnimatePresence, useScroll, useTransform, useInView, useReduced
 import {
   ArrowRight, ArrowUpRight, Play, X, Menu, Instagram,
   Twitter, Linkedin, CheckCircle2, ChevronLeft,
-  Sparkles, Star, Quote
+  Sparkles, Star, Quote, Layers, ChevronRight
 } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import {
   SITE, ABOUT_CMS, PROJECTS, CATEGORIES, MOTION_PROJECTS, TESTIMONIALS, TEAM,
-  resolveVideo, resolveHeroMedia, resolveProjectMedia, detectMediaType
+  resolveVideo, resolveHeroMedia, resolveProjectMedia, detectMediaType, getSlides, opensAsSlides
 } from './content/loadContent.js';
 
 // --- THEME ---
@@ -144,6 +145,8 @@ const getThumbnail = (project) => {
   if (isStill(card)) return card;
   if (isStill(banner)) return banner;
   if (isStill(project.thumbnail)) return project.thumbnail;
+  const firstSlide = getSlides(project).find(sl => sl.type === 'image');
+  if (firstSlide) return firstSlide.url;
 
   const fullWidthImg = project.content?.blocks?.find(b => b.type === 'full-width-image' || b.type === 'image');
   if (fullWidthImg) return fullWidthImg.url;
@@ -451,21 +454,133 @@ const BrandTicker = () => {
   );
 };
 
+
+// Full-screen viewer for projects that don't have their own page: swipe, arrows,
+// dots and keyboard. Shows the project's name, client, year and category.
+const SlideViewer = ({ project, slides, onClose }) => {
+  const [index, setIndex] = useState(0);
+  const [dir, setDir] = useState(1);
+  const many = slides.length > 1;
+  const go = (n) => { if (!many) return; setDir(n > 0 ? 1 : -1); setIndex((i) => (i + n + slides.length) % slides.length); };
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowRight') go(1);
+      if (e.key === 'ArrowLeft') go(-1);
+    };
+    window.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    try { window.__lenis?.stop(); } catch (e) {}
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+      try { window.__lenis?.start(); } catch (e) {}
+    };
+  }, [slides.length]);
+
+  // Warm the neighbouring images so swiping feels instant.
+  useEffect(() => {
+    [index - 1, index + 1].forEach((i) => {
+      const sl = slides[(i + slides.length) % slides.length];
+      if (sl && sl.type === 'image') { const im = new Image(); im.src = sl.url; }
+    });
+  }, [index]);
+
+  const slide = slides[index];
+  const meta = [project.client, project.year].filter(Boolean).join(' \u2014 ');
+
+  return createPortal(
+    <motion.div
+      className="fixed inset-0 z-[200] flex flex-col bg-black/[0.97] text-white"
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      onClick={onClose}
+      role="dialog" aria-label={project.title}
+    >
+      <div className="flex items-start justify-between gap-4 px-5 md:px-10 pt-5 md:pt-7" onClick={(e) => e.stopPropagation()}>
+        <div className="min-w-0">
+          <h3 className="text-xl md:text-2xl font-semibold tracking-tight truncate">{project.title}</h3>
+          <p className="text-white/50 text-sm mt-1">{[meta, project.category].filter(Boolean).join('  \u00b7  ')}</p>
+        </div>
+        <div className="flex items-center gap-4 shrink-0">
+          {many && <span className="text-white/60 text-sm tabular-nums">{index + 1} / {slides.length}</span>}
+          <button onClick={onClose} aria-label="Close" className="p-2 rounded-full border border-white/10 hover:bg-white/10 transition-colors"><X size={18} /></button>
+        </div>
+      </div>
+
+      <div className="relative flex-1 min-h-0 flex items-center justify-center px-4 md:px-24 py-4 overflow-hidden">
+        <AnimatePresence initial={false} custom={dir} mode="popLayout">
+          <motion.div
+            key={index}
+            custom={dir}
+            className="absolute inset-0 flex items-center justify-center px-4 md:px-24 py-4"
+            variants={{
+              enter: (d) => ({ opacity: 0, x: d * 60 }),
+              center: { opacity: 1, x: 0 },
+              exit: (d) => ({ opacity: 0, x: d * -60 }),
+            }}
+            initial="enter" animate="center" exit="exit"
+            transition={{ duration: 0.45, ease: [0.4, 0, 0.2, 1] }}
+            drag={many ? 'x' : false}
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.2}
+            onDragEnd={(e, info) => { if (info.offset.x < -70) go(1); else if (info.offset.x > 70) go(-1); }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {slide.type === 'image' ? (
+              <img src={slide.url} alt={`${project.title} ${index + 1}`} draggable={false} className="max-w-full max-h-full object-contain select-none rounded-[4px]" />
+            ) : slide.type === 'video' ? (
+              <video src={slide.url} className="max-w-full max-h-full rounded-[4px]" controls autoPlay muted loop playsInline />
+            ) : (
+              <div className="w-full max-w-5xl aspect-video"><UniversalMedia media={slide} className="w-full h-full rounded-[4px]" controls muted={false} autoPlayInView={false} /></div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+
+        {many && (
+          <>
+            <button onClick={(e) => { e.stopPropagation(); go(-1); }} aria-label="Previous" className="hidden md:flex absolute left-6 top-1/2 -translate-y-1/2 w-11 h-11 items-center justify-center rounded-full border border-white/10 bg-black/40 hover:bg-white/10 transition-colors"><ChevronLeft size={20} /></button>
+            <button onClick={(e) => { e.stopPropagation(); go(1); }} aria-label="Next" className="hidden md:flex absolute right-6 top-1/2 -translate-y-1/2 w-11 h-11 items-center justify-center rounded-full border border-white/10 bg-black/40 hover:bg-white/10 transition-colors"><ChevronRight size={20} /></button>
+          </>
+        )}
+      </div>
+
+      {many && (
+        <div className="flex justify-center gap-2 pb-6" onClick={(e) => e.stopPropagation()}>
+          {slides.map((_, i) => (
+            <button key={i} aria-label={`Go to ${i + 1}`} onClick={() => { setDir(i > index ? 1 : -1); setIndex(i); }}
+              className={`h-1.5 rounded-full transition-all duration-500 ${i === index ? 'w-6 bg-white' : 'w-1.5 bg-white/30 hover:bg-white/60'}`} />
+          ))}
+        </div>
+      )}
+    </motion.div>,
+    document.body
+  );
+};
+
 const ProjectCard = ({ project, onClick }) => {
   const cardMedia = pickProjectMedia(project, 'cardMedia');
+  const slides = getSlides(project);
+  const asSlides = opensAsSlides(project);
+  const [viewerOpen, setViewerOpen] = useState(false);
   return (
+    <>
     <motion.div
       layout
       initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
       whileHover={{ y: -10 }}
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
       className="group cursor-pointer flex flex-col gap-4"
-      onClick={() => onClick(project)}
+      onClick={() => (asSlides ? setViewerOpen(true) : onClick(project))}
     >
-      <div className="relative aspect-[4/5] overflow-hidden rounded-[4px] border border-white/5" style={{ backgroundColor: COLORS.projectCardBg }}>
+      <div className="relative aspect-[1080/1350] overflow-hidden rounded-[4px] border border-white/5" style={{ backgroundColor: COLORS.projectCardBg }}>
         <ProjectMedia media={cardMedia} alt={project.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity duration-500" />
         <div className="absolute top-4 left-4 px-3 py-1 bg-black/50 backdrop-blur-md rounded-full text-xs font-medium border border-white/10 uppercase tracking-wide text-white">{project.category}</div>
+        {asSlides && slides.length > 1 && (
+          <div className="absolute top-4 right-4 px-2.5 py-1 bg-black/50 backdrop-blur-md rounded-full text-xs font-medium border border-white/10 text-white flex items-center gap-1.5" title="Swipe through"><Layers size={13} />{slides.length}</div>
+        )}
         <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10">
           <div className="w-16 h-16 rounded-full flex items-center justify-center text-white transform scale-50 group-hover:scale-100 transition-transform duration-500 ease-out shadow-xl" style={{ backgroundColor: COLORS.projectCardHoverIconBg, boxShadow: `0 20px 25px -5px ${COLORS.projectCardHoverIconBg}4d` }}>
             <ArrowUpRight size={24} />
@@ -474,9 +589,11 @@ const ProjectCard = ({ project, onClick }) => {
       </div>
       <div>
         <h3 className="text-2xl font-semibold tracking-tight">{project.title}</h3>
-        <p className="text-white/50 text-sm mt-1">{project.client} &mdash; {project.year}</p>
+        <p className="text-white/50 text-sm mt-1">{[project.client, project.year].filter(Boolean).join(' \u2014 ')}</p>
       </div>
     </motion.div>
+    <AnimatePresence>{viewerOpen && <SlideViewer project={project} slides={slides} onClose={() => setViewerOpen(false)} />}</AnimatePresence>
+    </>
   );
 };
 
@@ -485,7 +602,7 @@ const WorkSection = ({ onProjectSelect }) => {
   const [activeCategory, setActiveCategory] = useState('All');
   const [playingVideo, setPlayingVideo] = useState(null);
 
-  const filteredProjects = activeCategory === 'All' ? PROJECTS.slice(0, 6) : PROJECTS.filter(p => p.category === activeCategory);
+  const filteredProjects = activeCategory === 'All' ? PROJECTS : PROJECTS.filter(p => p.category === activeCategory);
 
   const renderMotionSubcategories = () => (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-24 w-full">
@@ -545,7 +662,7 @@ const WorkSection = ({ onProjectSelect }) => {
 
       <AnimatePresence mode="wait">
         {activeCategory === 'Motion' ? renderMotionSubcategories() : (
-          <motion.div key="standard-grid" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 gap-y-12">
+          <motion.div key="standard-grid" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-2 gap-y-12">
             {filteredProjects.map((project) => (
               <ProjectCard key={project.id} project={project} onClick={onProjectSelect} />
             ))}
