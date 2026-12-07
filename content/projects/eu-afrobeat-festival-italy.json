@@ -1,0 +1,20 @@
+{
+  "title": "EU Afrobeat Festival – Italy",
+  "client": "Chef David Entertainment",
+  "year": "2025",
+  "category": "Event Visuals",
+  "cardShape": "4:5",
+  "openAs": "slides",
+  "cardMedia": {
+    "media": "/event-posters/eu-fest-kizz-daniel-card.webp"
+  },
+  "bannerMedia": {
+    "media": "/event-posters/eu-fest-kizz-daniel.webp"
+  },
+  "slides": [
+    "/event-posters/eu-fest-kizz-daniel.webp",
+    "/event-posters/eu-fest-djames.webp",
+    "/event-posters/eu-fest-lineup.webp"
+  ],
+  "featured": true
+}

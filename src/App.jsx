@@ -215,7 +215,7 @@ const MagneticButton = ({ children, onClick, className = '', variant = 'primary'
   };
   const handleMouseLeave = () => setPosition({ x: 0, y: 0 });
 
-  const baseStyles = "relative inline-flex items-center justify-center px-8 py-4 rounded-full font-medium tracking-wide overflow-hidden group transition-all duration-300";
+  const baseStyles = "relative inline-flex items-center justify-center px-8 py-4 rounded-[4px] font-medium tracking-wide overflow-hidden group transition-all duration-300";
   const variants = {
     primary: `text-white hover:text-black`,
     secondary: `border border-white/20 text-white hover:border-white bg-black/50 backdrop-blur-sm`,
@@ -715,7 +715,7 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
             <button
               key={cat}
               onClick={() => setActiveCategory(cat)}
-              className={`px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 ${activeCategory === cat ? 'text-black' : 'text-white/70 hover:text-white border border-white/5 hover:bg-[var(--filter-hover-bg)]'}`}
+              className={`px-5 py-2 rounded-[4px] text-sm font-medium transition-all duration-300 ${activeCategory === cat ? 'text-black' : 'text-white/70 hover:text-white border border-white/5 hover:bg-[var(--filter-hover-bg)]'}`}
               style={{ backgroundColor: activeCategory === cat ? COLORS.workFilterActiveBg : COLORS.workFilterInactiveBg, '--filter-hover-bg': COLORS.workFilterInactiveHoverBg }}
             >
               {cat}
@@ -734,7 +734,7 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
 
       {onViewAll && (
         <div className="flex justify-center mt-20">
-          <MagneticButton variant="secondary" onClick={() => onViewAll(activeCategory)}>
+          <MagneticButton variant="primary" onClick={() => onViewAll(activeCategory)}>
             View all projects <ArrowRight size={18} className="ml-2" />
           </MagneticButton>
         </div>
@@ -1454,7 +1454,7 @@ const StartProjectPage = ({ onBack }) => {
           </div>
         </div>
 
-        <button type="submit" className="w-full py-5 rounded-lg font-bold text-lg tracking-wide hover:opacity-90 transition-opacity text-white" style={{ backgroundImage: `linear-gradient(to right, ${COLORS.startFormSubmitGradientFrom}, ${COLORS.startFormSubmitGradientVia}, ${COLORS.startFormSubmitGradientTo})` }}>Submit Project Brief</button>
+        <button type="submit" className="w-full py-5 rounded-[4px] font-bold text-lg tracking-wide hover:opacity-90 transition-opacity text-white" style={{ backgroundImage: `linear-gradient(to right, ${COLORS.startFormSubmitGradientFrom}, ${COLORS.startFormSubmitGradientVia}, ${COLORS.startFormSubmitGradientTo})` }}>Submit Project Brief</button>
       </form>
 
       <AnimatePresence>
@@ -1559,7 +1559,7 @@ const ContactPage = ({ onBack }) => {
             <div><label className="block text-sm font-medium text-white/70 mb-2">Email</label><input required name="email" type="email" className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors" /></div>
             <div><label className="block text-sm font-medium text-white/70 mb-2">Subject</label><input required name="subject" type="text" className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors" /></div>
             <div><label className="block text-sm font-medium text-white/70 mb-2">Message</label><textarea required name="message" rows={4} className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors"></textarea></div>
-            <button type="submit" className="w-full py-4 text-black font-bold rounded-lg transition-colors hover:bg-[var(--send-hover)] hover:text-white" style={{ backgroundColor: '#ffffff', '--send-hover': COLORS.contactSendButtonHoverBg }}>Send Message</button>
+            <button type="submit" className="w-full py-4 text-black font-bold rounded-[4px] transition-colors hover:bg-[var(--send-hover)] hover:text-white" style={{ backgroundColor: '#ffffff', '--send-hover': COLORS.contactSendButtonHoverBg }}>Send Message</button>
           </form>
         )}
       </div>
@@ -1576,9 +1576,21 @@ const App = () => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const [navHidden, setNavHidden] = useState(false);
+  const lastY = useRef(0);
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 50);
-    window.addEventListener('scroll', handleScroll);
+    // Nav shows at the very top and whenever you scroll up the page, and tucks
+    // away while you scroll down.
+    const handleScroll = () => {
+      const y = Math.max(0, window.scrollY);
+      setScrolled(y > 50);
+      const dy = y - lastY.current;
+      if (y < 24) setNavHidden(false);
+      else if (dy > 6) setNavHidden(true);
+      else if (dy < -6) setNavHidden(false);
+      if (Math.abs(dy) > 6 || y < 24) lastY.current = y;
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -1609,7 +1621,7 @@ const App = () => {
       <style>{`::selection { background-color: ${COLORS.textSelectionBackground}; color: #fff; }`}</style>
       {/* Floating glass nav: a wide, softly translucent bar with slightly rounded
           corners. Desktop layout is logo | links (centred) | Start Project button. */}
-      <nav className="fixed top-3 md:top-5 left-0 right-0 z-50 flex justify-center px-4 md:px-12 pointer-events-none">
+      <nav className={`fixed top-3 md:top-5 left-0 right-0 z-50 flex justify-center px-4 md:px-12 pointer-events-none transition-transform duration-500 ease-[cubic-bezier(0.4,0,0.2,1)] ${navHidden && !mobileMenuOpen ? '-translate-y-[160%]' : 'translate-y-0'}`}>
       <div className={`pointer-events-auto w-full max-w-[1280px] flex justify-between items-center md:grid md:grid-cols-[1fr_auto_1fr] rounded-md border px-5 md:px-6 py-3 md:py-4 backdrop-blur-xl backdrop-saturate-150 transition-all duration-500 ${scrolled ? 'bg-black/30 border-white/10' : 'bg-black/15 border-white/10'}`}>
         <div onClick={() => navigate('home')} className="cursor-pointer justify-self-start"><Logo variant="nav" /></div>
 
@@ -1631,11 +1643,11 @@ const App = () => {
 
       <AnimatePresence>
         {mobileMenuOpen && (
-          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-8 text-2xl font-semibold" style={{ backgroundColor: COLORS.navMobileMenuBg, '--nav-active': COLORS.navLinkActive }}>
+          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="fixed inset-0 z-40 flex flex-col items-start justify-center gap-8 px-8 text-2xl font-semibold" style={{ backgroundColor: COLORS.navMobileMenuBg, '--nav-active': COLORS.navLinkActive }}>
             <button onClick={() => navigate('home')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'home' ? 'text-[var(--nav-active)]' : ''}`}>Work</button>
             <button onClick={() => navigate('about')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'about' ? 'text-[var(--nav-active)]' : ''}`}>About</button>
             <button onClick={() => navigate('contact')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'contact' ? 'text-[var(--nav-active)]' : ''}`}>Contact</button>
-            <button onClick={() => navigate('start')} className="px-8 py-3 rounded-full transition-colors hover:bg-[var(--nav-cta-hover)] hover:text-white mt-4" style={{ backgroundColor: COLORS.navCtaBg, color: '#000000', '--nav-cta-hover': COLORS.navCtaHoverBg }}>Start Project</button>
+            <button onClick={() => navigate('start')} className="px-8 py-3 rounded-[4px] transition-colors hover:bg-[var(--nav-cta-hover)] hover:text-white mt-4" style={{ backgroundColor: COLORS.navCtaBg, color: '#000000', '--nav-cta-hover': COLORS.navCtaHoverBg }}>Start Project</button>
           </motion.div>
         )}
       </AnimatePresence>
@@ -1646,7 +1658,7 @@ const App = () => {
             <motion.div key="home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: -50 }} transition={{ duration: 0.5 }}>
               <Hero onNavigate={navigate} />
               <BrandTicker />
-              <WorkSection limit={9} onViewAll={(cat) => navigate('work', null, cat)} onProjectSelect={(p) => navigate('project', p)} />
+              <WorkSection limit={10} onViewAll={(cat) => navigate('work', null, cat)} onProjectSelect={(p) => navigate('project', p)} />
               <ProcessSection />
               <PushingBoundariesSection />
               <TestimonialsMarquee />

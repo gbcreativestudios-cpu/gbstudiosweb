@@ -1,0 +1,18 @@
+{
+  "title": "Zerrydl & Famous Pluto – Live in Napoli",
+  "client": "Chef David Entertainment",
+  "category": "Event Visuals",
+  "cardShape": "1:1",
+  "openAs": "slides",
+  "cardMedia": {
+    "media": "/event-posters/zerrydl-pluto-card.webp"
+  },
+  "bannerMedia": {
+    "media": "/event-posters/zerrydl-famous-pluto.webp"
+  },
+  "slides": [
+    "/event-posters/zerrydl-famous-pluto.webp",
+    "/event-posters/famous-pluto-napoli.webp"
+  ],
+  "featured": true
+}
