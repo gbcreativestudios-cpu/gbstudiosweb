@@ -17,10 +17,16 @@ export const ABOUT_CMS = unwrap(Object.values(aboutModule)[0]);
 
 // Home-page order: featured projects first, then newest year first.
 const yearOf = (p) => parseInt(p.year, 10) || 0;
-export const PROJECTS = Object.values(projectModules)
+const sortedProjects = Object.values(projectModules)
   .map(unwrap)
   .map((p, i) => ({ id: p.id || `project-${i}`, ...p }))
   .sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || yearOf(b) - yearOf(a) || String(a.title).localeCompare(String(b.title)));
+
+// A project with a "Home position" (1 = first) is placed at that spot in the list,
+// everything else keeps the featured-then-newest order around it.
+const pinnedOnes = sortedProjects.filter((p) => Number(p.homePosition) > 0).sort((a, b) => a.homePosition - b.homePosition);
+export const PROJECTS = sortedProjects.filter((p) => !(Number(p.homePosition) > 0));
+pinnedOnes.forEach((p) => PROJECTS.splice(Math.min(p.homePosition - 1, PROJECTS.length), 0, p));
 
 // Card shape: Music Covers default to square, everything else to 1080x1350 (4:5).
 // A project's own "Card shape" setting wins.

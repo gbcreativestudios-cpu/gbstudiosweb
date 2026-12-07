@@ -1071,6 +1071,40 @@ const BlockRenderer = ({ block }) => {
   }
 };
 
+// Every picture used inside a project page, in order, without repeats.
+const collectProjectImages = (project) => {
+  const out = [];
+  const add = (v) => { const u = typeof v === 'string' ? v : v?.url || v?.image; if (u && !out.includes(u)) out.push(u); };
+  (project.content?.blocks || []).forEach((b) => {
+    if (!b) return;
+    if (['image', 'full-width-image', 'showcase'].includes(b.type)) add(b.url);
+    else if (b.type === 'two-column-image' || b.type === 'showcase-pair') [b.img1, b.img2, b.img3].forEach(add);
+    else if (b.type === 'gallery') (b.images || []).forEach(add);
+    else if (b.type === 'split') add(b.image);
+  });
+  return out;
+};
+
+// Slow, endless strip of the project's own images, each shown at its own shape.
+const ProjectTicker = ({ project }) => {
+  const imgs = collectProjectImages(project);
+  if (imgs.length < 2) return null;
+  let base = imgs;
+  while (base.length < 10) base = [...base, ...imgs];
+  const track = [...base, ...base];
+  return (
+    <div className="mt-24 overflow-hidden" style={FADE_SIDES}>
+      <div className="marquee-track" style={{ '--marquee-duration': `${Math.max(60, base.length * 9)}s` }}>
+        {track.map((src, i) => (
+          <div key={i} className="h-[170px] md:h-[260px] mr-2 flex-shrink-0 overflow-hidden">
+            <SafeImage src={src} alt="" decoding="async" className="h-full w-auto max-w-none block" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 const ProjectDetailPage = ({ project, onBack }) => {
   const [playingVideo, setPlayingVideo] = useState(null);
 
@@ -1082,18 +1116,19 @@ const ProjectDetailPage = ({ project, onBack }) => {
   const brandMotion = project.content.brandMotion?.active ? resolveVideo(project.content.brandMotion) : null;
 
   return (
-    <motion.div initial={{ opacity: 0, y: 50 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 50 }} className="pt-24 pb-32 min-h-screen" style={{ backgroundColor: COLORS.projectDetailBg }}>
-      <div className="max-w-[1400px] mx-auto px-6">
-        <button onClick={onBack} className="mb-12 flex items-center gap-2 text-white/60 hover:text-white transition-colors">
-          <ChevronLeft size={20} /> Back to Work
+    <motion.div initial={{ opacity: 0, y: 50 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 50 }} className="pb-32 min-h-screen" style={{ backgroundColor: COLORS.projectDetailBg }}>
+      {/* Full-bleed banner that runs right up under the floating nav */}
+      <div className={`relative w-full overflow-hidden ${project.heroRatio === '16:9' ? 'md:aspect-video' : 'md:aspect-[21/9]'} aspect-[4/3]`}>
+        <ProjectMedia media={bannerMedia} alt={project.title} className="w-full h-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />
+        <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/60 to-transparent pointer-events-none" />
+        <button onClick={onBack} className="absolute top-20 md:top-28 left-4 md:left-12 z-10 flex items-center gap-1.5 px-3 py-2 rounded-[4px] bg-black/40 backdrop-blur-md border border-white/10 text-sm text-white/80 hover:text-white hover:bg-black/60 transition-colors">
+          <ChevronLeft size={16} /> Back to Work
         </button>
+      </div>
 
-        <div className="mb-24">
-          <div className="w-full rounded-[4px] overflow-hidden mb-12 relative border border-white/5" style={{ aspectRatio: project.heroRatio === '16:9' ? 16 / 9 : 21 / 9 }}>
-            <ProjectMedia media={bannerMedia} alt={project.title} className="w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />
-          </div>
-
+      <div className="max-w-[1400px] mx-auto px-6">
+        <div className="mb-24 mt-12">
           <div className="flex flex-col md:flex-row gap-12 justify-between">
             <h1 className="text-5xl md:text-7xl font-bold tracking-tighter max-w-2xl">{project.title}</h1>
             <div className="grid grid-cols-2 md:grid-cols-1 gap-6 text-sm">
@@ -1202,6 +1237,11 @@ const ProjectDetailPage = ({ project, onBack }) => {
           )}
         </div>
 
+      </div>
+
+      <ProjectTicker project={project} />
+
+      <div className="max-w-[1400px] mx-auto px-6">
         <div className="mt-32 pt-16 border-t border-white/10 text-center">
           <div className="text-white/40 uppercase tracking-widest text-sm mb-4">Up Next</div>
           <button onClick={onBack} className="text-4xl md:text-6xl font-bold transition-colors hover:text-[var(--upnext-hover)]" style={{ '--upnext-hover': COLORS.projectDetailUpNextHover }}>View All Projects</button>
