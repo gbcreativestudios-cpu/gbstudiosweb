@@ -437,7 +437,7 @@ const MarqueeRow = ({ items, duration = 130, reverse = false }) => {
     <div className="flex">
       <div className={`marquee-track ${reverse ? 'marquee-reverse' : ''}`} style={{ '--marquee-duration': `${duration}s` }}>
         {copies.map((img, i) => (
-          <div key={i} className="w-[150px] h-[210px] md:w-[240px] md:h-[300px] mr-2 overflow-hidden flex-shrink-0">
+          <div key={i} className="w-[150px] md:w-[240px] aspect-[1080/1350] mr-2 overflow-hidden flex-shrink-0">
             <SafeImage src={img} className="w-full h-full object-cover" alt="Project snapshot" decoding="async" />
           </div>
         ))}
