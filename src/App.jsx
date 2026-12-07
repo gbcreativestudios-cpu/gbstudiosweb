@@ -420,12 +420,13 @@ const Hero = ({ onNavigate }) => {
 // Deep fade on all four edges. Two separate masks (sides, then top/bottom) on nested
 // elements, which is more reliable than combining two masks on one element.
 const FADE_SIDES = {
-  WebkitMaskImage: 'linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%)',
-  maskImage: 'linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%)',
+  WebkitMaskImage: 'linear-gradient(to right, transparent 0%, #000 20%, #000 80%, transparent 100%)',
+  maskImage: 'linear-gradient(to right, transparent 0%, #000 20%, #000 80%, transparent 100%)',
 };
+// Fully transparent at the very edge (so no card edge shows), easing in deep.
 const FADE_VERTICAL = {
-  WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 26%, #000 74%, transparent 100%)',
-  maskImage: 'linear-gradient(to bottom, transparent 0%, #000 26%, #000 74%, transparent 100%)',
+  WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, transparent 6%, rgba(0,0,0,0.35) 20%, #000 42%, #000 58%, rgba(0,0,0,0.35) 80%, transparent 94%, transparent 100%)',
+  maskImage: 'linear-gradient(to bottom, transparent 0%, transparent 6%, rgba(0,0,0,0.35) 20%, #000 42%, #000 58%, rgba(0,0,0,0.35) 80%, transparent 94%, transparent 100%)',
 };
 
 // One strip of project thumbnails, scrolled with a CSS (compositor) animation so it
@@ -434,9 +435,9 @@ const MarqueeRow = ({ items, duration = 130, reverse = false }) => {
   const copies = [...items, ...items, ...items, ...items];
   return (
     <div className="flex">
-      <div className={`marquee-track gap-1 ${reverse ? 'marquee-reverse' : ''}`} style={{ '--marquee-duration': `${duration}s` }}>
+      <div className={`marquee-track ${reverse ? 'marquee-reverse' : ''}`} style={{ '--marquee-duration': `${duration}s` }}>
         {copies.map((img, i) => (
-          <div key={i} className="w-[150px] h-[210px] md:w-[240px] md:h-[300px] overflow-hidden flex-shrink-0">
+          <div key={i} className="w-[150px] h-[210px] md:w-[240px] md:h-[300px] mr-2 overflow-hidden flex-shrink-0">
             <SafeImage src={img} className="w-full h-full object-cover" alt="Project snapshot" decoding="async" />
           </div>
         ))}
@@ -587,7 +588,7 @@ const SlideViewer = ({ project, slides, onClose }) => {
   );
 };
 
-const ProjectCard = ({ project, onClick }) => {
+const ProjectCard = ({ project, onClick, showCategory = true }) => {
   const cardMedia = pickProjectMedia(project, 'cardMedia');
   const slides = getSlides(project);
   const asSlides = opensAsSlides(project);
@@ -604,9 +605,9 @@ const ProjectCard = ({ project, onClick }) => {
       <div className="relative overflow-hidden rounded-[4px] border border-white/5" style={{ aspectRatio: cardRatioOf(project), backgroundColor: COLORS.projectCardBg }}>
         <ProjectMedia media={cardMedia} alt={project.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity duration-500" />
-        <div className="absolute top-1.5 left-1.5 md:top-3 md:left-3 px-1.5 py-[2px] bg-black/55 backdrop-blur-md rounded-[2px] text-[10px] leading-none font-medium border border-white/10 uppercase tracking-wide text-white">{project.category}</div>
+        {showCategory && <div className="absolute top-1.5 left-1.5 md:top-3 md:left-3 px-1.5 py-[5px] bg-black/55 backdrop-blur-md rounded-[2px] text-[9px] leading-none font-medium border border-white/10 uppercase tracking-normal text-white">{project.category}</div>}
         {asSlides && slides.length > 1 && (
-          <div className="absolute top-1.5 right-1.5 md:top-3 md:right-3 px-1.5 py-[2px] bg-black/55 backdrop-blur-md rounded-[2px] text-[10px] leading-none font-medium border border-white/10 text-white flex items-center gap-1" title="Swipe through"><Layers size={10} />{slides.length}</div>
+          <div className="absolute top-1.5 right-1.5 md:top-3 md:right-3 px-1.5 py-[5px] bg-black/55 backdrop-blur-md rounded-[2px] text-[9px] leading-none font-medium border border-white/10 text-white flex items-center gap-1" title="Swipe through"><Layers size={9} />{slides.length}</div>
         )}
         <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10">
           <div className="w-16 h-16 rounded-full flex items-center justify-center text-white transform scale-50 group-hover:scale-100 transition-transform duration-500 ease-out shadow-xl" style={{ backgroundColor: COLORS.projectCardHoverIconBg, boxShadow: `0 20px 25px -5px ${COLORS.projectCardHoverIconBg}4d` }}>
@@ -639,7 +640,7 @@ const useColumnCount = () => {
   return n;
 };
 
-const MasonryGrid = ({ projects, onSelect }) => {
+const MasonryGrid = ({ projects, onSelect, showCategory = true }) => {
   const count = useColumnCount();
   const cols = Array.from({ length: count }, () => ({ h: 0, items: [] }));
   projects.forEach((p) => {
@@ -651,7 +652,7 @@ const MasonryGrid = ({ projects, onSelect }) => {
     <div className="flex items-start gap-x-2">
       {cols.map((c, i) => (
         <div key={i} className="flex-1 min-w-0 flex flex-col gap-y-5 md:gap-y-6">
-          {c.items.map((p) => <ProjectCard key={p.id} project={p} onClick={onSelect} />)}
+          {c.items.map((p) => <ProjectCard key={p.id} project={p} onClick={onSelect} showCategory={showCategory} />)}
         </div>
       ))}
     </div>
@@ -726,7 +727,7 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
       <AnimatePresence mode="wait">
         {activeCategory === 'Motion' ? renderMotionSubcategories() : (
           <motion.div key={`grid-${activeCategory}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <MasonryGrid projects={filteredProjects} onSelect={onProjectSelect} />
+            <MasonryGrid projects={filteredProjects} onSelect={onProjectSelect} showCategory={activeCategory === 'All'} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -782,7 +783,7 @@ const ProcessSection = () => {
 
       <div className="max-w-[1400px] mx-auto px-6">
         <div className="overflow-hidden" style={FADE_SIDES}>
-          <div className="flex flex-col gap-1 py-8" style={FADE_VERTICAL}>
+          <div className="flex flex-col gap-2 py-8" style={FADE_VERTICAL}>
             <MarqueeRow items={rowA} duration={130} />
             <MarqueeRow items={rowB} duration={150} reverse />
           </div>
