@@ -1390,6 +1390,7 @@ const StartProjectPage = ({ onBack }) => {
   const [error, setError] = useState(false);
   const [fileNames, setFileNames] = useState([]);
   const [selectedService, setSelectedService] = useState('');
+  const [budget, setBudget] = useState('');
   const [showBrandFormModal, setShowBrandFormModal] = useState(false);
 
   const handleSubmit = (e) => {
@@ -1450,7 +1451,7 @@ const StartProjectPage = ({ onBack }) => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label className="block text-sm font-medium text-white/70 mb-2">Primary Service Needed</label>
-              <select required name="service" onChange={(e) => setSelectedService(e.target.value)} className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors appearance-none">
+              <select required name="service" onChange={(e) => { setSelectedService(e.target.value); if (e.target.value === 'brand' && budget === '<500') setBudget(''); }} className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors appearance-none">
                 <option value="">Select a service...</option>
                 <option value="motion">Motion Design / Reels</option>
                 <option value="brand">Brand Identity</option>
@@ -1473,9 +1474,9 @@ const StartProjectPage = ({ onBack }) => {
             </div>
             <div>
               <label className="block text-sm font-medium text-white/70 mb-2">Estimated Budget Range</label>
-              <select name="budget" className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors appearance-none">
+              <select name="budget" value={budget} onChange={(e) => setBudget(e.target.value)} className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors appearance-none">
                 <option value="">Select budget...</option>
-                <option value="<500">Less than $500</option>
+                <option value="<500" disabled={selectedService === 'brand'} style={selectedService === 'brand' ? { color: '#6b7280', textDecoration: 'line-through' } : undefined}>Less than $500{selectedService === 'brand' ? ' (not available for Brand Identity)' : ''}</option>
                 <option value="500-1000">$500 – $1,000</option>
                 <option value="1000-1500">$1,000 – $1,500</option>
                 <option value="1500-2000">$1,500 – $2,000</option>
@@ -1708,11 +1709,11 @@ const App = () => {
 
       <AnimatePresence>
         {mobileMenuOpen && (
-          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="fixed inset-0 z-40 flex flex-col items-end text-right justify-center gap-8 px-8 text-2xl font-semibold" style={{ backgroundColor: COLORS.navMobileMenuBg, '--nav-active': COLORS.navLinkActive }}>
-            <button onClick={() => navigate('home')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'home' ? 'text-[var(--nav-active)]' : ''}`}>Work</button>
-            <button onClick={() => navigate('about')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'about' ? 'text-[var(--nav-active)]' : ''}`}>About</button>
-            <button onClick={() => navigate('contact')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'contact' ? 'text-[var(--nav-active)]' : ''}`}>Contact</button>
-            <button onClick={() => navigate('start')} className="w-full px-8 py-4 text-center rounded-[4px] transition-colors hover:bg-[var(--nav-cta-hover)] hover:text-white mt-4" style={{ backgroundColor: COLORS.navCtaBg, color: '#000000', '--nav-cta-hover': COLORS.navCtaHoverBg }}>Start Project</button>
+          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="fixed inset-0 z-40 flex flex-col items-end text-right justify-start pt-24 gap-0 px-8 text-2xl font-semibold" style={{ backgroundColor: COLORS.navMobileMenuBg, '--nav-active': COLORS.navLinkActive }}>
+            <button onClick={() => navigate('home')} className={`w-full py-5 text-right border-b border-white/15 hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'home' ? 'text-[var(--nav-active)]' : ''}`}>Work</button>
+            <button onClick={() => navigate('about')} className={`w-full py-5 text-right border-b border-white/15 hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'about' ? 'text-[var(--nav-active)]' : ''}`}>About</button>
+            <button onClick={() => navigate('contact')} className={`w-full py-5 text-right hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'contact' ? 'text-[var(--nav-active)]' : ''}`}>Contact</button>
+            <button onClick={() => navigate('start')} className="w-full px-8 py-4 text-center rounded-[4px] transition-colors hover:bg-[var(--nav-cta-hover)] hover:text-white mt-1" style={{ backgroundColor: COLORS.navCtaBg, color: '#000000', '--nav-cta-hover': COLORS.navCtaHoverBg }}>Start Project</button>
           </motion.div>
         )}
       </AnimatePresence>
