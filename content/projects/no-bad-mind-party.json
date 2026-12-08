@@ -15,6 +15,5 @@
     "/event-posters/nbm-venue.webp",
     "/event-posters/nbm-confirmed.webp"
   ],
-  "showOnHome": true,
-  "mobileFull": true
+  "showOnHome": true
 }

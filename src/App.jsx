@@ -634,8 +634,8 @@ const ProjectCard = ({ project, onClick, showCategory = true, details = true }) 
           <div className="absolute top-1.5 right-1.5 md:top-3 md:right-3 px-1.5 py-[5px] bg-black/55 backdrop-blur-md rounded-[2px] text-[9px] leading-none font-medium border border-white/10 text-white flex items-center gap-1" title="Swipe through"><Layers size={9} />{slides.length}</div>
         )}
         {!details && (
-          <div className="hidden md:block absolute inset-x-0 bottom-0 p-4 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none">
-            <h3 className="text-lg font-semibold tracking-tight leading-tight">{project.title}</h3>
+          <div className="hidden md:block absolute inset-x-0 bottom-0 px-4 pb-4 pt-20 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none bg-gradient-to-t from-black/70 via-black/30 to-transparent">
+            <h3 className="text-lg font-semibold tracking-tight leading-tight [text-shadow:0_1px_8px_rgba(0,0,0,0.6)]">{project.title}</h3>
           </div>
         )}
         <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10">
@@ -669,6 +669,40 @@ const useColumnCount = () => {
     return () => window.removeEventListener('resize', on);
   }, []);
   return n;
+};
+
+// Phone layout: rows are either a PAIR (two cards of the same shape, so they line
+// up exactly with no empty space) or a BIG full-width card. Pairs come first, then a
+// big one, never two bigs stacked, and never more than two pair rows (a perfect
+// block of 4) before a big one. A card with no same-shape partner goes big.
+const planPhoneRows = (projects) => {
+  const same = (a, b) => Math.abs(cardRatioOf(a) - cardRatioOf(b)) < 0.001;
+  const queue = projects.slice();
+  const rows = [];
+  let lastBig = true, pairRun = 0;
+  const takePair = (depth) => {
+    for (let i = 0; i < Math.min(queue.length, depth); i++) {
+      if (queue[i].mobileFull) continue;
+      for (let j = i + 1; j < Math.min(queue.length, depth); j++) {
+        if (!queue[j].mobileFull && same(queue[i], queue[j])) {
+          const pair = [queue[i], queue[j]];
+          queue.splice(j, 1); queue.splice(i, 1);
+          return pair;
+        }
+      }
+    }
+    return null;
+  };
+  while (queue.length) {
+    const wantPair = lastBig || pairRun < 2;
+    let pair = null;
+    if (wantPair && !queue[0].mobileFull) pair = same(queue[0], queue[1] || queue[0]) && queue[1] && !queue[1].mobileFull ? takePair(2) : takePair(6);
+    if (!pair && wantPair && lastBig) pair = takePair(8); // avoid stacking two bigs
+    if (pair) { rows.push({ type: 'pair', items: pair }); lastBig = false; pairRun += 1; continue; }
+    rows.push({ type: 'big', items: [queue.shift()] });
+    lastBig = true; pairRun = 0;
+  }
+  return rows;
 };
 
 const useIsPhone = () => {
@@ -706,18 +740,14 @@ const MasonryGrid = ({ projects, onSelect, showCategory = true, details = true }
 
   if (!phone) return masonry(projects, count);
 
-  // Phones: projects marked "big on phones" take a full-width row; the ones between
-  // them sit side by side in two columns (a lone one also goes full width).
-  const segs = [];
-  projects.forEach((p) => {
-    const last = segs[segs.length - 1];
-    if (p.mobileFull) segs.push({ full: true, items: [p] });
-    else if (last && !last.full) last.items.push(p);
-    else segs.push({ full: false, items: [p] });
-  });
+  // Phones: pairs of equal-shaped cards alternate with full-width cards (see planPhoneRows).
   return (
     <div className={`flex flex-col ${gapY}`}>
-      {segs.map((sg, i) => (sg.full || sg.items.length === 1 ? <div key={i}>{card(sg.items[0])}</div> : <div key={i}>{masonry(sg.items, 2)}</div>))}
+      {planPhoneRows(projects).map((r, i) => (
+        r.type === 'big'
+          ? <div key={i}>{card(r.items[0])}</div>
+          : <div key={i} className="flex gap-x-2">{r.items.map((p) => <div key={p.id} className="flex-1 min-w-0">{card(p)}</div>)}</div>
+      ))}
     </div>
   );
 };
@@ -727,9 +757,12 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
   const [activeCategory, setActiveCategory] = useState(initialCategory);
   const [playingVideo, setPlayingVideo] = useState(null);
 
-  const pool = limit ? PROJECTS.filter(p => p.showOnHome) : PROJECTS;
+  // Home "All" = only the projects marked "Show on home page" (max `limit`).
+  // Any other filter lists every project in that category, even on the home page.
+  const homeCurated = !!limit && activeCategory === 'All';
+  const pool = homeCurated ? PROJECTS.filter(p => p.showOnHome) : PROJECTS;
   const matching = activeCategory === 'All' ? pool : pool.filter(p => p.category === activeCategory);
-  const filteredProjects = limit ? matching.slice(0, limit) : matching;
+  const filteredProjects = homeCurated ? matching.slice(0, limit) : matching;
   useEffect(() => { if (standalone) window.scrollTo(0, 0); }, []);
 
   const renderMotionSubcategories = () => (
