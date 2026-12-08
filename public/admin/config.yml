@@ -73,7 +73,7 @@ collections:
         hint: "Use the slide viewer for posters and small projects that don't need their own page. Add the images below under 'Slides'."
       - { label: "Slides (only for 'Slide viewer' projects)", name: "slides", widget: "file", required: false, allow_multiple: true, media_library: { config: { max_file_size: 314572800 } }, hint: "Pick all the posters/flyers in one go (images or videos). They open in a swipeable viewer showing this project's name. The card thumbnail is the first slide unless you set a custom Card Thumbnail above (e.g. one with a 'slide through' hint)." }
       - { label: "Featured (show first on the home page)", name: "featured", widget: "boolean", default: false, required: false, hint: "Featured projects are listed first. Everything else is ordered newest year first." }
-      - { label: "Show on home page", name: "showOnHome", widget: "boolean", default: false, required: false, hint: "Only projects ticked here appear on the home page (up to 6). Every project always appears on the All Work page." }
+      - { label: "Show on home page", name: "showOnHome", widget: "boolean", default: false, required: false, hint: "Only projects ticked here appear on the home page (up to your home page limit). Every project always appears on the All Work page." }
       - { label: "Home position (optional)", name: "homePosition", widget: "number", value_type: "int", min: 1, required: false, hint: "Pin this project to a spot in the list (1 = first). Leave empty to follow the normal order." }
       - { label: "Card shape", name: "cardShape", widget: "select", options: [{ label: "Automatic (square for Music Covers, 4:5 for the rest)", value: "auto" }, { label: "Square 1:1", value: "1:1" }, { label: "Portrait 4:5 (1080x1350)", value: "4:5" }], default: "auto", required: false, hint: "Shape of the card in the grid." }
       - { label: "Banner ratio", name: "heroRatio", widget: "select", options: ["21:9", "16:9"], default: "21:9", required: false, hint: "Shape of the banner on the opened page. Use 16:9 for covers with text near the top/bottom so nothing is cropped." }
@@ -306,6 +306,8 @@ collections:
             widget: "string"
             required: false
             hint: "Paste your Google Form link here (Send > click the link icon in Google Forms to get a shareable URL). When a client picks 'Brand Identity' on the Start a Project page, a link to this form appears. Leave blank to hide it."
+          - { label: "Home page project limit (desktop)", name: "homeProjectLimit", widget: "number", value_type: "int", min: 1, default: 9, required: false, hint: "How many projects show on the home page under All on desktop (default 9). Only projects ticked Show on home page count." }
+          - { label: "Home page project limit (phone)", name: "homeProjectLimitPhone", widget: "number", value_type: "int", min: 1, default: 6, required: false, hint: "Same, for smartphones (default 6)." }
           - { label: "Home page cards: show title and year", name: "homeCardDetails", widget: "boolean", default: false, required: false, hint: "Off = home page shows image-only cards (title appears on hover on desktop). On = title, client and year under each card. The Work page always shows details." }
           - { label: "Footer Blurb", name: "footerBlurb", widget: "text" }
           - label: "Nav Logo"

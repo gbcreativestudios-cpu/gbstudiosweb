@@ -338,7 +338,7 @@ const LightboxVideoPlayer = ({ video, onClose }) => {
       <motion.div
         initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
         transition={{ duration: 0.4, ease: [0.4, 0, 0.2, 1] }}
-        className={`relative w-full max-w-6xl max-h-[90vh] flex items-center justify-center overflow-hidden rounded-xl`}
+        className={`relative w-full max-w-6xl max-h-[90vh] flex items-center justify-center overflow-hidden rounded-[8px]`}
         style={{ aspectRatio: video.ratio === '9:16' ? 9 / 16 : video.ratio === '1:1' ? 1 / 1 : 16 / 9, backgroundColor: COLORS.lightboxBg }}
       >
         <UniversalMedia media={video} className="w-full h-full object-contain" controls={true} autoPlayInView={true} muted={false} />
@@ -428,6 +428,20 @@ const FADE_VERTICAL = {
   WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, transparent 6%, rgba(0,0,0,0.35) 20%, #000 42%, #000 58%, rgba(0,0,0,0.35) 80%, transparent 94%, transparent 100%)',
   maskImage: 'linear-gradient(to bottom, transparent 0%, transparent 6%, rgba(0,0,0,0.35) 20%, #000 42%, #000 58%, rgba(0,0,0,0.35) 80%, transparent 94%, transparent 100%)',
 };
+
+// Smooth (smoothstep) fade: many stops so there is no visible edge where the fade begins.
+const easedMask = (dir, pct) => {
+  const steps = 12, up = [], down = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, v = (t * t * (3 - 2 * t)).toFixed(3);
+    up.push(`rgba(0,0,0,${v}) ${(t * pct).toFixed(1)}%`);
+    down.unshift(`rgba(0,0,0,${v}) ${(100 - t * pct).toFixed(1)}%`);
+  }
+  const g = `linear-gradient(${dir}, ${up.join(', ')}, ${down.join(', ')})`;
+  return { WebkitMaskImage: g, maskImage: g };
+};
+const TICKER_FADE_SIDES = easedMask('to right', 30);
+const TICKER_FADE_VERT = easedMask('to bottom', 22);
 
 // One strip of project thumbnails, scrolled with a CSS (compositor) animation so it
 // stays smooth on phones. The list is repeated so half the track is a seamless loop.
@@ -621,12 +635,11 @@ const ProjectCard = ({ project, onClick, showCategory = true, details = true }) 
     <>
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-      whileHover={{ y: -10 }}
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
       className="group cursor-pointer flex flex-col gap-2.5 md:gap-3"
       onClick={() => (asSlides ? setViewerOpen(true) : onClick(project))}
     >
-      <div className="relative overflow-hidden rounded-[4px] border border-white/5" style={{ aspectRatio: cardRatioOf(project), backgroundColor: COLORS.projectCardBg }}>
+      <div className="relative overflow-hidden rounded-none border border-white/5" style={{ aspectRatio: cardRatioOf(project), backgroundColor: COLORS.projectCardBg }}>
         <ProjectMedia media={cardMedia} alt={project.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity duration-500" />
         {showCategory && <div className="absolute top-1.5 left-1.5 md:top-3 md:left-3 px-1.5 py-[5px] bg-black/55 backdrop-blur-md rounded-[2px] text-[9px] leading-none font-medium border border-white/10 uppercase tracking-normal text-white">{project.category}</div>}
@@ -704,10 +717,7 @@ const MasonryGrid = ({ projects, onSelect, showCategory = true, details = true }
     );
   };
 
-  if (!phone) return masonry(projects, count);
-
-  // Phones: every project is a full-width block.
-  return <div className={`flex flex-col ${gapY}`}>{projects.map(card)}</div>;
+  return masonry(projects, count);
 };
 
 const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, initialCategory = 'All' }) => {
@@ -717,12 +727,14 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
 
   // Home "All" = only the projects marked "Show on home page" (max `limit`).
   // Any other filter lists every project in that category, even on the home page.
+  const phone = useIsPhone();
+  const cap = limit ? (phone ? (Number(SITE.homeProjectLimitPhone) || 6) : (Number(SITE.homeProjectLimit) || 9)) : 0;
   const homeCurated = !!limit && activeCategory === 'All';
   const pool = homeCurated ? PROJECTS.filter(p => p.showOnHome) : PROJECTS;
   const matching = activeCategory === 'All' ? pool : pool.filter(p => p.category === activeCategory);
   // On the home page a category can have its own cap ("Home page limit" in Decap); blank/0 = show all.
   const catLimit = limit && activeCategory !== 'All' ? Number(CATEGORIES.find(c => c.name === activeCategory)?.homeLimit) || 0 : 0;
-  const filteredProjects = homeCurated ? matching.slice(0, limit) : catLimit > 0 ? matching.slice(0, catLimit) : matching;
+  const filteredProjects = homeCurated ? matching.slice(0, cap) : catLimit > 0 ? matching.slice(0, catLimit) : matching;
   useEffect(() => { if (standalone) window.scrollTo(0, 0); }, []);
 
   const renderMotionSubcategories = () => (
@@ -784,7 +796,7 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
       <AnimatePresence mode="wait">
         {activeCategory === 'Motion' ? renderMotionSubcategories() : (
           <motion.div key={`grid-${activeCategory}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <MasonryGrid projects={filteredProjects} onSelect={onProjectSelect} showCategory={activeCategory === 'All'} details={limit ? !!SITE.homeCardDetails : true} />
+            <MasonryGrid projects={filteredProjects} onSelect={onProjectSelect} showCategory={activeCategory === 'All'} details={phone ? false : (limit ? !!SITE.homeCardDetails : true)} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -827,7 +839,7 @@ const ProcessSection = () => {
               key={step.title}
               initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
               transition={{ delay: i * 0.1 }}
-              className="p-8 rounded-2xl border border-white/5 hover:border-[var(--process-hover-border)]/30 transition-colors group"
+              className="p-8 rounded-[8px] border border-white/5 hover:border-[var(--process-hover-border)]/30 transition-colors group"
               style={{ backgroundColor: COLORS.processCardBg, '--process-hover-border': COLORS.processCardHoverBorder }}
             >
               <div className="text-5xl font-light text-white/10 mb-6 group-hover:text-[var(--process-hover-border)]/50 transition-colors">0{i + 1}</div>
@@ -892,7 +904,7 @@ const TestimonialsMarquee = () => {
         <div className="overflow-hidden flex" style={FADE_MASK}>
           <motion.div animate={{ x: ["0%", "-50%"] }} transition={{ ease: "linear", duration: 40, repeat: Infinity }} className="flex gap-8 min-w-max">
             {items.map((t, i) => (
-              <div key={i} className="w-[400px] md:w-[500px] bg-white/10 backdrop-blur-xl p-10 rounded-3xl flex flex-col justify-between flex-shrink-0 border border-white/20 text-white shadow-[0_8px_32px_rgba(0,0,0,0.15)]">
+              <div key={i} className="w-[400px] md:w-[500px] bg-white/10 backdrop-blur-xl p-10 rounded-[8px] flex flex-col justify-between flex-shrink-0 border border-white/20 text-white shadow-[0_8px_32px_rgba(0,0,0,0.15)]">
                 <div>
                   <Quote size={40} className="text-white/30 mb-6" />
                   <p className="text-xl md:text-2xl font-medium leading-relaxed mb-8 text-white">"{t.text}"</p>
@@ -1027,7 +1039,7 @@ const ImageRow = ({ images }) => {
 const BlockRenderer = ({ block }) => {
   switch (block.type) {
     case 'text':
-      return <p className="text-xl md:text-2xl font-light leading-relaxed text-white/80 max-w-4xl">{block.text}</p>;
+      return <p className="text-base md:text-2xl font-light leading-[1.65] text-white/80 max-w-4xl">{block.text}</p>;
     case 'full-width-image':
     case 'image':
       return (
@@ -1046,7 +1058,7 @@ const BlockRenderer = ({ block }) => {
       return (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {block.images.map((img, i) => (
-            <div key={i} className="aspect-square rounded-xl overflow-hidden border border-white/5"><SafeImage src={img} className="w-full h-full object-cover" loading="lazy" /></div>
+            <div key={i} className="aspect-square rounded-[8px] overflow-hidden border border-white/5"><SafeImage src={img} className="w-full h-full object-cover" loading="lazy" /></div>
           ))}
         </div>
       );
@@ -1060,7 +1072,7 @@ const BlockRenderer = ({ block }) => {
       return (
         <div className="border-t border-white/10 pt-10">
           <div>
-            <h2 className="text-3xl md:text-5xl font-bold tracking-tight">{block.title}</h2>
+            <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold tracking-tight">{block.title}</h2>
             {block.subtitle && <p className="mt-3 text-white/50 text-lg max-w-2xl">{block.subtitle}</p>}
           </div>
         </div>
@@ -1071,8 +1083,8 @@ const BlockRenderer = ({ block }) => {
       return (
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-14 items-center">
           <div className={`md:col-span-5 ${imgRight ? '' : 'md:order-2'}`}>
-            {block.title && <h3 className="text-2xl md:text-3xl font-bold tracking-tight mb-5">{block.title}</h3>}
-            <p className="text-lg md:text-xl font-light leading-relaxed text-white/70 whitespace-pre-line">{block.text}</p>
+            {block.title && <h3 className="text-xl md:text-3xl font-bold tracking-tight mb-4 md:mb-5">{block.title}</h3>}
+            <p className="text-base md:text-xl font-light leading-[1.65] text-white/70 whitespace-pre-line">{block.text}</p>
           </div>
           <div className={`md:col-span-7 ${imgRight ? '' : 'md:order-1'}`}>
             <div className="rounded-[4px] overflow-hidden border border-white/10" style={{ backgroundColor: bg }}>
@@ -1085,7 +1097,7 @@ const BlockRenderer = ({ block }) => {
     case 'colour-palette':
       return (
         <div>
-          {block.text && <p className="text-lg md:text-xl font-light leading-relaxed text-white/70 max-w-3xl mb-10">{block.text}</p>}
+          {block.text && <p className="text-base md:text-xl font-light leading-[1.65] text-white/70 max-w-3xl mb-10">{block.text}</p>}
           <div className="grid grid-cols-2 md:[grid-template-columns:repeat(var(--n),minmax(0,1fr))] gap-2" style={{ '--n': Math.min((block.colours || []).length || 1, 6) }}>
             {(block.colours || []).map((c, i) => <Swatch key={i} colour={c} index={i} />)}
           </div>
@@ -1150,7 +1162,8 @@ const ProjectTicker = ({ project }) => {
   while (base.length < 10) base = [...base, ...imgs];
   const track = [...base, ...base];
   return (
-    <div className="mt-24 overflow-hidden" style={FADE_SIDES}>
+    <div className="mt-16 md:mt-24 overflow-hidden" style={TICKER_FADE_SIDES}>
+     <div className="py-6" style={TICKER_FADE_VERT}>
       <div className="marquee-track" style={{ '--marquee-duration': `${Math.max(60, base.length * 9)}s` }}>
         {track.map((src, i) => (
           <div key={i} className="h-[170px] md:h-[260px] mr-2 flex-shrink-0 overflow-hidden">
@@ -1158,16 +1171,18 @@ const ProjectTicker = ({ project }) => {
           </div>
         ))}
       </div>
+     </div>
     </div>
   );
 };
 
-const ProjectDetailPage = ({ project, onBack }) => {
+const ProjectDetailPage = ({ project, onBack, onSelectProject }) => {
   const [playingVideo, setPlayingVideo] = useState(null);
 
-  useEffect(() => { window.scrollTo(0, 0); }, []);
+  useEffect(() => { window.scrollTo(0, 0); try { window.__lenis?.scrollTo(0, { immediate: true }); } catch (e) {} }, [project?.id]);
 
   if (!project) return null;
+  const related = PROJECTS.filter((p) => p.id !== project.id && p.category === project.category).slice(0, 6);
 
   const bannerMedia = pickProjectMedia(project, 'bannerMedia');
   const brandMotion = project.content.brandMotion?.active ? resolveVideo(project.content.brandMotion) : null;
@@ -1193,9 +1208,9 @@ const ProjectDetailPage = ({ project, onBack }) => {
       </div>
 
       <div className="max-w-[1400px] mx-auto px-6">
-        <div className="mb-24 mt-12">
+        <div className="mb-12 md:mb-24 mt-8 md:mt-12">
           <div className="flex flex-col md:flex-row gap-12 justify-between">
-            <h1 className="text-5xl md:text-7xl font-bold tracking-tighter max-w-2xl">{project.title}</h1>
+            <h1 className="text-4xl sm:text-5xl md:text-7xl font-bold tracking-tighter max-w-2xl">{project.title}</h1>
             <div className="grid grid-cols-2 md:grid-cols-1 gap-6 text-sm">
               <div><div className="text-white/40 uppercase tracking-widest mb-1">Client</div><div className="font-medium">{project.client}</div></div>
               <div><div className="text-white/40 uppercase tracking-widest mb-1">Year</div><div className="font-medium">{project.year}</div></div>
@@ -1205,35 +1220,35 @@ const ProjectDetailPage = ({ project, onBack }) => {
           </div>
         </div>
 
-        <div className="space-y-24">
+        <div className="space-y-12 md:space-y-24">
           {project.content.problem && (
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start border-t border-white/10 pt-16">
-              <div className="md:col-span-4 text-white/40 uppercase tracking-widest text-sm font-medium">The Problem</div>
-              <div className="md:col-span-8 text-2xl font-light leading-relaxed">{project.content.problem}</div>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-8 items-start border-t border-white/10 pt-8 md:pt-16">
+              <div className="md:col-span-4 text-white/40 uppercase tracking-widest text-xs md:text-sm font-medium">The Problem</div>
+              <div className="md:col-span-8 text-lg md:text-2xl font-light leading-[1.65] md:leading-relaxed">{project.content.problem}</div>
             </div>
           )}
           {project.content.approach && (
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start border-t border-white/10 pt-16">
-              <div className="md:col-span-4 text-white/40 uppercase tracking-widest text-sm font-medium">Approach</div>
-              <div className="md:col-span-8 text-2xl font-light leading-relaxed">{project.content.approach}</div>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-8 items-start border-t border-white/10 pt-8 md:pt-16">
+              <div className="md:col-span-4 text-white/40 uppercase tracking-widest text-xs md:text-sm font-medium">Approach</div>
+              <div className="md:col-span-8 text-lg md:text-2xl font-light leading-[1.65] md:leading-relaxed">{project.content.approach}</div>
             </div>
           )}
           {project.content.strategy && (
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start border-t border-white/10 pt-16">
-              <div className="md:col-span-4 text-white/40 uppercase tracking-widest text-sm font-medium">Strategy</div>
-              <div className="md:col-span-8 text-2xl font-light leading-relaxed">{project.content.strategy}</div>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-8 items-start border-t border-white/10 pt-8 md:pt-16">
+              <div className="md:col-span-4 text-white/40 uppercase tracking-widest text-xs md:text-sm font-medium">Strategy</div>
+              <div className="md:col-span-8 text-lg md:text-2xl font-light leading-[1.65] md:leading-relaxed">{project.content.strategy}</div>
             </div>
           )}
           {project.content.solution && (
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start border-t border-white/10 pt-16">
-              <div className="md:col-span-4 text-white/40 uppercase tracking-widest text-sm font-medium">The Solution</div>
-              <div className="md:col-span-8 text-2xl font-light leading-relaxed">{project.content.solution}</div>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-8 items-start border-t border-white/10 pt-8 md:pt-16">
+              <div className="md:col-span-4 text-white/40 uppercase tracking-widest text-xs md:text-sm font-medium">The Solution</div>
+              <div className="md:col-span-8 text-lg md:text-2xl font-light leading-[1.65] md:leading-relaxed">{project.content.solution}</div>
             </div>
           )}
           {project.content.identityDevelopment && (
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start border-t border-white/10 pt-16">
-              <div className="md:col-span-4 text-white/40 uppercase tracking-widest text-sm font-medium">Identity Dev.</div>
-              <div className="md:col-span-8 text-2xl font-light leading-relaxed">{project.content.identityDevelopment}</div>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-8 items-start border-t border-white/10 pt-8 md:pt-16">
+              <div className="md:col-span-4 text-white/40 uppercase tracking-widest text-xs md:text-sm font-medium">Identity Dev.</div>
+              <div className="md:col-span-8 text-lg md:text-2xl font-light leading-[1.65] md:leading-relaxed">{project.content.identityDevelopment}</div>
             </div>
           )}
 
@@ -1254,15 +1269,15 @@ const ProjectDetailPage = ({ project, onBack }) => {
           )}
 
           {project.content.outcome && (
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start border-t border-white/10 pt-16">
-              <div className="md:col-span-4 text-white/40 uppercase tracking-widest text-sm font-medium">Outcome</div>
-              <div className="md:col-span-8 text-2xl font-light leading-relaxed" style={{ color: COLORS.projectDetailOutcomeText }}>{project.content.outcome}</div>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-8 items-start border-t border-white/10 pt-8 md:pt-16">
+              <div className="md:col-span-4 text-white/40 uppercase tracking-widest text-xs md:text-sm font-medium">Outcome</div>
+              <div className="md:col-span-8 text-lg md:text-2xl font-light leading-[1.65] md:leading-relaxed" style={{ color: COLORS.projectDetailOutcomeText }}>{project.content.outcome}</div>
             </div>
           )}
           {project.content.results && (
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start border-t border-white/10 pt-16">
-              <div className="md:col-span-4 text-white/40 uppercase tracking-widest text-sm font-medium">Results</div>
-              <div className="md:col-span-8 text-2xl font-light leading-relaxed" style={{ color: COLORS.projectDetailOutcomeText }}>{project.content.results}</div>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-8 items-start border-t border-white/10 pt-8 md:pt-16">
+              <div className="md:col-span-4 text-white/40 uppercase tracking-widest text-xs md:text-sm font-medium">Results</div>
+              <div className="md:col-span-8 text-lg md:text-2xl font-light leading-[1.65] md:leading-relaxed" style={{ color: COLORS.projectDetailOutcomeText }}>{project.content.results}</div>
             </div>
           )}
 
@@ -1307,9 +1322,21 @@ const ProjectDetailPage = ({ project, onBack }) => {
       <ProjectTicker project={project} />
 
       <div className="max-w-[1400px] mx-auto px-6">
-        <div className="mt-32 pt-16 border-t border-white/10 text-center">
-          <div className="text-white/40 uppercase tracking-widest text-sm mb-4">Up Next</div>
-          <button onClick={onBack} className="text-4xl md:text-6xl font-bold transition-colors hover:text-[var(--upnext-hover)]" style={{ '--upnext-hover': COLORS.projectDetailUpNextHover }}>View All Projects</button>
+        <div className="mt-20 md:mt-32 pt-10 md:pt-16 border-t border-white/10">
+          {related.length > 0 ? (
+            <>
+              <div className="flex items-end justify-between mb-6 md:mb-10">
+                <h2 className="text-2xl md:text-4xl font-bold tracking-tight">Related Work</h2>
+                <button onClick={onBack} className="text-sm text-white/50 hover:text-white transition-colors">All projects</button>
+              </div>
+              <MasonryGrid projects={related} onSelect={onSelectProject} showCategory={false} details={false} />
+            </>
+          ) : (
+            <div className="text-center">
+              <div className="text-white/40 uppercase tracking-widest text-sm mb-4">Up Next</div>
+              <button onClick={onBack} className="text-3xl md:text-6xl font-bold transition-colors hover:text-[var(--upnext-hover)]" style={{ '--upnext-hover': COLORS.projectDetailUpNextHover }}>View All Projects</button>
+            </div>
+          )}
         </div>
       </div>
       <AnimatePresence>{playingVideo && <LightboxVideoPlayer video={playingVideo} onClose={() => setPlayingVideo(null)} />}</AnimatePresence>
@@ -1339,7 +1366,7 @@ const AboutPage = ({ onNavigate }) => {
         )}
         <div className="relative z-20 max-w-[1400px] mx-auto">
           <h1 className="text-5xl md:text-8xl font-bold tracking-tighter mb-8 max-w-4xl leading-[1.1]">{ABOUT_CMS.heroTitle}</h1>
-          <p className="text-xl md:text-3xl text-white/60 font-light max-w-3xl leading-relaxed">{ABOUT_CMS.heroSubtitle}</p>
+          <p className="text-lg md:text-3xl text-white/60 font-light max-w-3xl leading-relaxed">{ABOUT_CMS.heroSubtitle}</p>
         </div>
       </section>
 
@@ -1349,13 +1376,13 @@ const AboutPage = ({ onNavigate }) => {
             {ABOUT_CMS.whyWeExist && (
               <div>
                 <h2 className="text-sm font-bold uppercase tracking-widest mb-6" style={{ color: COLORS.aboutSectionLabel }}>Why We Exist</h2>
-                <p className="text-2xl md:text-3xl font-light leading-relaxed">{ABOUT_CMS.whyWeExist}</p>
+                <p className="text-xl md:text-3xl font-light leading-[1.6] md:leading-relaxed">{ABOUT_CMS.whyWeExist}</p>
               </div>
             )}
             {ABOUT_CMS.ourGoal && (
               <div>
                 <h2 className="text-sm font-bold uppercase tracking-widest mb-6" style={{ color: COLORS.aboutSectionLabel }}>Our Goal</h2>
-                <p className="text-2xl md:text-3xl font-light leading-relaxed">{ABOUT_CMS.ourGoal}</p>
+                <p className="text-xl md:text-3xl font-light leading-[1.6] md:leading-relaxed">{ABOUT_CMS.ourGoal}</p>
               </div>
             )}
           </div>
@@ -1365,7 +1392,7 @@ const AboutPage = ({ onNavigate }) => {
       <section className="py-32 px-6">
         <div className="max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-12 gap-16 items-center">
           <div className="md:col-span-5 relative">
-            <div className="aspect-[4/5] rounded-3xl overflow-hidden border border-white/5">
+            <div className="aspect-[4/5] rounded-[8px] overflow-hidden border border-white/5">
               <SafeImage src={ABOUT_CMS.founder.image} alt={ABOUT_CMS.founder.name} className="w-full h-full object-cover" />
             </div>
           </div>
@@ -1374,7 +1401,7 @@ const AboutPage = ({ onNavigate }) => {
             <h3 className="text-4xl md:text-6xl font-bold tracking-tight mb-4">{ABOUT_CMS.founder.name}</h3>
             <p className="text-white/50 text-lg uppercase tracking-widest mb-10">{ABOUT_CMS.founder.title}</p>
             <Quote size={40} className="text-white/10 mb-6" />
-            <p className="text-2xl md:text-3xl font-light leading-relaxed mb-8">"{ABOUT_CMS.founder.message}"</p>
+            <p className="text-xl md:text-3xl font-light leading-[1.6] md:leading-relaxed mb-8">"{ABOUT_CMS.founder.message}"</p>
             <MagneticButton variant="secondary" onClick={() => onNavigate('contact')}>Get in touch</MagneticButton>
           </div>
         </div>
@@ -1387,7 +1414,7 @@ const AboutPage = ({ onNavigate }) => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             {TEAM.map(member => (
               <div key={member.id} className="group" style={{ '--team-social-hover': COLORS.teamSocialHover }}>
-                <div className="aspect-square rounded-2xl overflow-hidden mb-6 border border-white/5" style={{ backgroundColor: COLORS.projectCardBg }}>
+                <div className="aspect-square rounded-[8px] overflow-hidden mb-6 border border-white/5" style={{ backgroundColor: COLORS.projectCardBg }}>
                   <SafeImage src={member.image} alt={member.name} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 grayscale group-hover:grayscale-0" />
                 </div>
                 <h4 className="text-2xl font-bold mb-1">{member.name}</h4>
@@ -1572,7 +1599,7 @@ const StartProjectPage = ({ onBack }) => {
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
-              className="max-w-md w-full rounded-2xl border border-white/10 p-8 text-center"
+              className="max-w-md w-full rounded-[8px] border border-white/10 p-8 text-center"
               style={{ backgroundColor: COLORS.contactFormCardBg }}
               onClick={(e) => e.stopPropagation()}
             >
@@ -1649,7 +1676,7 @@ const ContactPage = ({ onBack }) => {
         </div>
       </div>
 
-      <div className="w-full md:w-1/2 p-8 md:p-12 rounded-3xl border border-white/5" style={{ backgroundColor: COLORS.contactFormCardBg }}>
+      <div className="w-full md:w-1/2 p-8 md:p-12 rounded-[8px] border border-white/5" style={{ backgroundColor: COLORS.contactFormCardBg }}>
         {sent ? (
           <div className="h-full flex flex-col items-center justify-center text-center py-12">
             <CheckCircle2 size={56} className="mb-6" style={{ color: COLORS.contactSuccessIcon }} />
@@ -1782,7 +1809,7 @@ const App = () => {
           )}
           {currentRoute === 'project' && (
             <motion.div key="project" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.5 }}>
-              <ProjectDetailPage project={selectedProject} onBack={() => navigate('home')} />
+              <ProjectDetailPage project={selectedProject} onBack={() => navigate('home')} onSelectProject={(p) => navigate('project', p)} />
             </motion.div>
           )}
           {currentRoute === 'start' && (
