@@ -5,10 +5,10 @@
   "category": "Brand Identity",
   "industry": "Food & Retail",
   "cardMedia": {
-    "media": "/case-studies/shays-place/cover.webp"
+    "media": "/case-studies/shays-place/bento-thumb.webp"
   },
   "bannerMedia": {
-    "media": "/case-studies/shays-place/cover.webp"
+    "media": "/case-studies/shays-place/banner.webp"
   },
   "heroRatio": "16:9",
   "services": [
@@ -22,140 +22,59 @@
     "strategy": "A wordmark with a smile symbol, a bold typeface and a warm red and amber palette, all designed to express one brand value: happiness.",
     "blocks": [
       {
-        "type": "section-heading",
-        "title": "The Brand",
-        "subtitle": "A restaurant and superstore built around one feeling: happiness."
-      },
-      {
-        "type": "text",
-        "text": "Shay's Place is a restaurant and superstore company that helps households and individuals solve their food and everyday-item problems, with a wide range of household products and a restaurant serving satisfying meals. The audience: married couples, families, bachelors and 9–5 workers who want hunger and household needs handled in one friendly place."
-      },
-      {
         "type": "showcase",
-        "url": "/case-studies/shays-place/values.webp",
-        "drift": false
-      },
-      {
-        "type": "section-heading",
-        "title": "The Logo",
-        "subtitle": "A wordmark with a smile, designed to carry the brand's value of happiness."
-      },
-      {
-        "type": "text",
-        "text": "The primary logo is a wordmark with a smile symbol, designed to represent the brand value of happiness. Its bold, eye-catching typography sits well with the brand icon. The mark itself has three parts: the circle symbolises the love and commitment we serve our customers, the S is the brand's initial, and the smile reflects our value on our customers' faces."
-      },
-      {
-        "type": "showcase-pair",
-        "img1": "/case-studies/shays-place/logo-primary.webp",
-        "img2": "/case-studies/shays-place/brand-mark.webp"
-      },
-      {
-        "type": "showcase",
-        "url": "/case-studies/shays-place/lockups.webp",
-        "bg": "#ffffff",
+        "url": "/case-studies/shays-place/who-we-are.webp",
         "drift": false
       },
       {
         "type": "showcase",
-        "url": "/case-studies/shays-place/logo-colour.webp",
+        "url": "/case-studies/shays-place/brand-mark-typography.webp",
         "drift": false
       },
       {
         "type": "showcase",
-        "url": "/case-studies/shays-place/dont.webp",
+        "url": "/case-studies/shays-place/logos.webp",
         "drift": false
       },
       {
-        "type": "section-heading",
-        "title": "Colour",
-        "subtitle": "Colours that mirror the emotions and actions of the audience."
-      },
-      {
-        "type": "colour-palette",
-        "text": "The primary colours carry dominance across print and web. The secondary colours complement them for social media campaigns. Tap a swatch to copy its hex code.",
-        "colours": [
-          {
-            "name": "Shay Red",
-            "hex": "#FC2C03",
-            "role": "Primary"
-          },
-          {
-            "name": "Smile Amber",
-            "hex": "#FEAC00",
-            "role": "Primary"
-          },
-          {
-            "name": "Night",
-            "hex": "#141414",
-            "role": "Primary"
-          },
-          {
-            "name": "Fresh Green",
-            "hex": "#3DB54B",
-            "role": "Secondary"
-          },
-          {
-            "name": "Deep Navy",
-            "hex": "#2E2C75",
-            "role": "Secondary"
-          }
-        ]
-      },
-      {
-        "type": "section-heading",
-        "title": "Typography",
-        "subtitle": "Bonn BF, bold, fun and eye-catching, like the brand icon."
-      },
-      {
         "type": "showcase",
-        "url": "/case-studies/shays-place/typography.webp",
+        "url": "/case-studies/shays-place/colours-donts.webp",
         "drift": false
       },
       {
-        "type": "section-heading",
-        "title": "Pattern",
-        "subtitle": "Patterns built from the logo mark for packaging and campaigns."
+        "type": "showcase",
+        "url": "/case-studies/shays-place/pattern-packaging.webp",
+        "drift": false
       },
       {
         "type": "showcase",
-        "url": "/case-studies/shays-place/pattern-logo.webp"
+        "url": "/case-studies/shays-place/campaign-tote.webp",
+        "drift": false
       },
       {
         "type": "showcase",
-        "url": "/case-studies/shays-place/pattern-wave.webp"
-      },
-      {
-        "type": "section-heading",
-        "title": "In the World",
-        "subtitle": "The identity applied across merchandise, packaging, signage and stationery."
+        "url": "/case-studies/shays-place/hoodie-restaurant.webp",
+        "drift": false
       },
       {
         "type": "showcase",
-        "url": "/case-studies/shays-place/mock-tote.webp"
+        "url": "/case-studies/shays-place/aprons-scooter.webp",
+        "drift": false
       },
       {
         "type": "showcase",
-        "url": "/case-studies/shays-place/mock-tray.webp"
+        "url": "/case-studies/shays-place/mock-signboard.webp",
+        "drift": false
       },
       {
         "type": "showcase",
-        "url": "/case-studies/shays-place/mock-aprons.webp"
+        "url": "/case-studies/shays-place/mock-cards.webp",
+        "drift": false
       },
       {
         "type": "showcase",
-        "url": "/case-studies/shays-place/mock-signboard.webp"
-      },
-      {
-        "type": "showcase",
-        "url": "/case-studies/shays-place/mock-cards.webp"
-      },
-      {
-        "type": "showcase",
-        "url": "/case-studies/shays-place/mock-scooter.webp"
-      },
-      {
-        "type": "showcase",
-        "url": "/case-studies/shays-place/mock-hoodie.webp"
+        "url": "/case-studies/shays-place/bento-thumb.webp",
+        "drift": false
       }
     ]
   },
