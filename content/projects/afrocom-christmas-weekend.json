@@ -13,5 +13,6 @@
   "slides": [
     "/event-posters/afrocom-christmas-weekend.webp",
     "/event-posters/xmas-baddies.webp"
-  ]
+  ],
+  "showOnHome": true
 }

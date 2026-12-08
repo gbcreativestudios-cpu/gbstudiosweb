@@ -12,5 +12,6 @@
   },
   "slides": [
     "/event-posters/all-white-experience.webp"
-  ]
+  ],
+  "showOnHome": true
 }

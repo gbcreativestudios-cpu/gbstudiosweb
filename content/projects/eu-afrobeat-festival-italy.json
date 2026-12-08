@@ -16,5 +16,6 @@
     "/event-posters/eu-fest-djames.webp",
     "/event-posters/eu-fest-lineup.webp"
   ],
-  "homePosition": 5
+  "homePosition": 5,
+  "showOnHome": true
 }

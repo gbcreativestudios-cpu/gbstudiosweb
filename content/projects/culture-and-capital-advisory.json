@@ -134,5 +134,6 @@
         "drift": true
       }
     ]
-  }
+  },
+  "showOnHome": true
 }

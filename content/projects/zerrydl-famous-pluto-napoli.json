@@ -14,5 +14,6 @@
     "/event-posters/zerrydl-famous-pluto.webp",
     "/event-posters/famous-pluto-napoli.webp"
   ],
-  "featured": true
+  "featured": true,
+  "showOnHome": true
 }

@@ -12,5 +12,6 @@
   },
   "slides": [
     "/event-posters/hot-gyal-summer.webp"
-  ]
+  ],
+  "showOnHome": true
 }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useScroll, useTransform, useInView, useReducedMotion } from 'framer-motion';
+import { motion, AnimatePresence, animate, useMotionValue, useScroll, useTransform, useInView, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight, ArrowUpRight, Play, X, Menu, Instagram,
   Twitter, Linkedin, CheckCircle2, ChevronLeft,
@@ -404,10 +404,10 @@ const Hero = ({ onNavigate }) => {
           </p>
 
           <div className={`flex flex-col sm:flex-row gap-4 ${SITE.hero.alignment.includes('right') ? 'justify-end' : SITE.hero.alignment.includes('center') ? 'justify-center' : 'justify-start'}`}>
-            <MagneticButton onClick={() => document.getElementById('work').scrollIntoView({ behavior: 'smooth' })}>
+            <MagneticButton className="w-full sm:w-auto" onClick={() => document.getElementById('work').scrollIntoView({ behavior: 'smooth' })}>
               View Projects <ArrowRight size={18} />
             </MagneticButton>
-            <MagneticButton variant="secondary" onClick={() => onNavigate('start')}>
+            <MagneticButton variant="secondary" className="w-full sm:w-auto" onClick={() => onNavigate('start')}>
               Start A Project
             </MagneticButton>
           </div>
@@ -486,38 +486,76 @@ const BrandTicker = () => {
 
 // Full-screen viewer for projects that don't have their own page: swipe, arrows,
 // dots and keyboard. Shows the project's name, client, year and category.
+// One slide inside the swipe track. It eases (fades and shrinks slightly) as it
+// leaves the centre, so you see it travel away while the next one comes in.
+const SlideItem = ({ slide, i, x, w, active, title }) => {
+  const dist = useTransform(x, (v) => Math.min(1, Math.abs(-v / (w || 1) - i)));
+  const opacity = useTransform(dist, (d) => 1 - d * 0.55);
+  const scale = useTransform(dist, (d) => 1 - d * 0.06);
+  const videoRef = useRef(null);
+  useEffect(() => {
+    const v = videoRef.current; if (!v) return;
+    if (active) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } else v.pause();
+  }, [active]);
+  return (
+    <motion.div className="shrink-0 h-full flex items-center justify-center px-4 md:px-24 py-4" style={{ width: w || '100%', opacity, scale }}>
+      {slide.type === 'image' ? (
+        <img src={slide.url} alt={`${title} ${i + 1}`} draggable={false} onClick={(e) => e.stopPropagation()} className="max-w-full max-h-full object-contain select-none rounded-[4px]" />
+      ) : slide.type === 'video' ? (
+        <video ref={videoRef} src={slide.url} onClick={(e) => e.stopPropagation()} className="max-w-full max-h-full rounded-[4px]" controls muted loop playsInline preload="metadata" />
+      ) : (
+        <div className="w-full max-w-5xl aspect-video" onClick={(e) => e.stopPropagation()}><UniversalMedia media={slide} className="w-full h-full rounded-[4px]" controls muted={false} autoPlayInView={false} /></div>
+      )}
+    </motion.div>
+  );
+};
+
 const SlideViewer = ({ project, slides, onClose }) => {
   const [index, setIndex] = useState(0);
-  const [dir, setDir] = useState(1);
+  const [w, setW] = useState(0);
+  const stageRef = useRef(null);
+  const x = useMotionValue(0);
   const many = slides.length > 1;
-  const go = (n) => { if (!many) return; setDir(n > 0 ? 1 : -1); setIndex((i) => (i + n + slides.length) % slides.length); };
+  const last = slides.length - 1;
+  const ease = [0.22, 1, 0.36, 1];
+
+  // Track the stage width so every slide is exactly one screen wide.
+  useEffect(() => {
+    const measure = () => { if (stageRef.current) setW(stageRef.current.clientWidth); };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+  useEffect(() => { if (w) x.set(-index * w); }, [w]);
+
+  const goTo = (n) => {
+    const t = Math.max(0, Math.min(last, n));
+    setIndex(t);
+    animate(x, -t * w, { type: 'tween', duration: 0.42, ease });
+  };
 
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowRight') go(1);
-      if (e.key === 'ArrowLeft') go(-1);
+      if (e.key === 'ArrowRight') goTo(index + 1);
+      if (e.key === 'ArrowLeft') goTo(index - 1);
     };
     window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+  useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     try { window.__lenis?.stop(); } catch (e) {}
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-      try { window.__lenis?.start(); } catch (e) {}
-    };
-  }, [slides.length]);
+    return () => { document.body.style.overflow = prev; try { window.__lenis?.start(); } catch (e) {} };
+  }, []);
 
-  // Warm the neighbouring images so swiping feels instant.
-  useEffect(() => {
-    [index - 1, index + 1].forEach((i) => {
-      const sl = slides[(i + slides.length) % slides.length];
-      if (sl && sl.type === 'image') { const im = new Image(); im.src = sl.url; }
-    });
-  }, [index]);
+  const onDragEnd = (e, info) => {
+    const passed = Math.abs(info.offset.x) > w * 0.12 || Math.abs(info.velocity.x) > 300;
+    const dir = passed ? (info.offset.x < 0 ? 1 : -1) : 0;
+    goTo(index + dir);
+  };
 
-  const slide = slides[index];
   const meta = [project.client, project.year].filter(Boolean).join(' \u2014 ');
 
   return createPortal(
@@ -538,47 +576,33 @@ const SlideViewer = ({ project, slides, onClose }) => {
         </div>
       </div>
 
-      <div className="relative flex-1 min-h-0 flex items-center justify-center px-4 md:px-24 py-4 overflow-hidden">
-        <AnimatePresence initial={false} custom={dir} mode="popLayout">
-          <motion.div
-            key={index}
-            custom={dir}
-            className="absolute inset-0 flex items-center justify-center px-4 md:px-24 py-4"
-            variants={{
-              enter: (d) => ({ opacity: 0, x: d * 60 }),
-              center: { opacity: 1, x: 0 },
-              exit: (d) => ({ opacity: 0, x: d * -60 }),
-            }}
-            initial="enter" animate="center" exit="exit"
-            transition={{ duration: 0.45, ease: [0.4, 0, 0.2, 1] }}
-            drag={many ? 'x' : false}
-            dragConstraints={{ left: 0, right: 0 }}
-            dragElastic={0.2}
-            onDragEnd={(e, info) => { if (info.offset.x < -70) go(1); else if (info.offset.x > 70) go(-1); }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {slide.type === 'image' ? (
-              <img src={slide.url} alt={`${project.title} ${index + 1}`} draggable={false} className="max-w-full max-h-full object-contain select-none rounded-[4px]" />
-            ) : slide.type === 'video' ? (
-              <video src={slide.url} className="max-w-full max-h-full rounded-[4px]" controls autoPlay muted loop playsInline />
-            ) : (
-              <div className="w-full max-w-5xl aspect-video"><UniversalMedia media={slide} className="w-full h-full rounded-[4px]" controls muted={false} autoPlayInView={false} /></div>
-            )}
-          </motion.div>
-        </AnimatePresence>
+      <div ref={stageRef} className="relative flex-1 min-h-0 overflow-hidden">
+        <motion.div
+          className="flex h-full"
+          style={{ x, touchAction: 'pan-y' }}
+          drag={many ? 'x' : false}
+          dragConstraints={{ left: -last * w, right: 0 }}
+          dragElastic={0.12}
+          dragMomentum={false}
+          onDragEnd={onDragEnd}
+        >
+          {slides.map((sl, i) => (
+            <SlideItem key={i} slide={sl} i={i} x={x} w={w} active={i === index} title={project.title} />
+          ))}
+        </motion.div>
 
-        {many && (
-          <>
-            <button onClick={(e) => { e.stopPropagation(); go(-1); }} aria-label="Previous" className="hidden md:flex absolute left-6 top-1/2 -translate-y-1/2 w-11 h-11 items-center justify-center rounded-full border border-white/10 bg-black/40 hover:bg-white/10 transition-colors"><ChevronLeft size={20} /></button>
-            <button onClick={(e) => { e.stopPropagation(); go(1); }} aria-label="Next" className="hidden md:flex absolute right-6 top-1/2 -translate-y-1/2 w-11 h-11 items-center justify-center rounded-full border border-white/10 bg-black/40 hover:bg-white/10 transition-colors"><ChevronRight size={20} /></button>
-          </>
+        {many && index > 0 && (
+          <button onClick={(e) => { e.stopPropagation(); goTo(index - 1); }} aria-label="Previous" className="hidden md:flex absolute left-6 top-1/2 -translate-y-1/2 w-11 h-11 items-center justify-center rounded-full border border-white/10 bg-black/40 hover:bg-white/10 transition-colors"><ChevronLeft size={20} /></button>
+        )}
+        {many && index < last && (
+          <button onClick={(e) => { e.stopPropagation(); goTo(index + 1); }} aria-label="Next" className="hidden md:flex absolute right-6 top-1/2 -translate-y-1/2 w-11 h-11 items-center justify-center rounded-full border border-white/10 bg-black/40 hover:bg-white/10 transition-colors"><ChevronRight size={20} /></button>
         )}
       </div>
 
       {many && (
         <div className="flex justify-center gap-2 pb-6" onClick={(e) => e.stopPropagation()}>
           {slides.map((_, i) => (
-            <button key={i} aria-label={`Go to ${i + 1}`} onClick={() => { setDir(i > index ? 1 : -1); setIndex(i); }}
+            <button key={i} aria-label={`Go to ${i + 1}`} onClick={() => goTo(i)}
               className={`h-1.5 rounded-full transition-all duration-500 ${i === index ? 'w-6 bg-white' : 'w-1.5 bg-white/30 hover:bg-white/60'}`} />
           ))}
         </div>
@@ -664,7 +688,8 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
   const [activeCategory, setActiveCategory] = useState(initialCategory);
   const [playingVideo, setPlayingVideo] = useState(null);
 
-  const matching = activeCategory === 'All' ? PROJECTS : PROJECTS.filter(p => p.category === activeCategory);
+  const pool = limit ? PROJECTS.filter(p => p.showOnHome) : PROJECTS;
+  const matching = activeCategory === 'All' ? pool : pool.filter(p => p.category === activeCategory);
   const filteredProjects = limit ? matching.slice(0, limit) : matching;
   useEffect(() => { if (standalone) window.scrollTo(0, 0); }, []);
 
@@ -733,8 +758,8 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
       </AnimatePresence>
 
       {onViewAll && (
-        <div className="flex justify-center mt-20">
-          <MagneticButton variant="primary" onClick={() => onViewAll(activeCategory)}>
+        <div className="mt-20">
+          <MagneticButton variant="primary" className="w-full" onClick={() => onViewAll(activeCategory)}>
             View all projects <ArrowRight size={18} className="ml-2" />
           </MagneticButton>
         </div>
@@ -1683,11 +1708,11 @@ const App = () => {
 
       <AnimatePresence>
         {mobileMenuOpen && (
-          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="fixed inset-0 z-40 flex flex-col items-start justify-center gap-8 px-8 text-2xl font-semibold" style={{ backgroundColor: COLORS.navMobileMenuBg, '--nav-active': COLORS.navLinkActive }}>
+          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="fixed inset-0 z-40 flex flex-col items-end text-right justify-center gap-8 px-8 text-2xl font-semibold" style={{ backgroundColor: COLORS.navMobileMenuBg, '--nav-active': COLORS.navLinkActive }}>
             <button onClick={() => navigate('home')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'home' ? 'text-[var(--nav-active)]' : ''}`}>Work</button>
             <button onClick={() => navigate('about')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'about' ? 'text-[var(--nav-active)]' : ''}`}>About</button>
             <button onClick={() => navigate('contact')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'contact' ? 'text-[var(--nav-active)]' : ''}`}>Contact</button>
-            <button onClick={() => navigate('start')} className="px-8 py-3 rounded-[4px] transition-colors hover:bg-[var(--nav-cta-hover)] hover:text-white mt-4" style={{ backgroundColor: COLORS.navCtaBg, color: '#000000', '--nav-cta-hover': COLORS.navCtaHoverBg }}>Start Project</button>
+            <button onClick={() => navigate('start')} className="w-full px-8 py-4 text-center rounded-[4px] transition-colors hover:bg-[var(--nav-cta-hover)] hover:text-white mt-4" style={{ backgroundColor: COLORS.navCtaBg, color: '#000000', '--nav-cta-hover': COLORS.navCtaHoverBg }}>Start Project</button>
           </motion.div>
         )}
       </AnimatePresence>

@@ -31,5 +31,6 @@
   "slides": [
     "/uploads/osom-2-.webp",
     "/uploads/osom-1-.webp"
-  ]
+  ],
+  "showOnHome": true
 }

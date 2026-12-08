@@ -158,5 +158,6 @@
         "url": "/case-studies/shays-place/mock-hoodie.webp"
       }
     ]
-  }
+  },
+  "showOnHome": true
 }

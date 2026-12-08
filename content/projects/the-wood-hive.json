@@ -211,5 +211,6 @@
         "img2": "/case-studies/the-wood-hive/mock-social-posts.webp"
       }
     ]
-  }
+  },
+  "showOnHome": true
 }
