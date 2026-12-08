@@ -15,5 +15,6 @@
     "/event-posters/famous-pluto-napoli.webp"
   ],
   "featured": true,
-  "showOnHome": true
+  "showOnHome": true,
+  "mobileFull": true
 }

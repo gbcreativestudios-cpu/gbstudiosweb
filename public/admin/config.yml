@@ -76,6 +76,7 @@ collections:
       - { label: "Show on home page", name: "showOnHome", widget: "boolean", default: false, required: false, hint: "Only projects ticked here appear on the home page (up to 10). Every project always appears on the All Work page." }
       - { label: "Home position (optional)", name: "homePosition", widget: "number", value_type: "int", min: 1, required: false, hint: "Pin this project to a spot in the list (1 = first). Leave empty to follow the normal order." }
       - { label: "Card shape", name: "cardShape", widget: "select", options: [{ label: "Automatic (square for Music Covers, 4:5 for the rest)", value: "auto" }, { label: "Square 1:1", value: "1:1" }, { label: "Portrait 4:5 (1080x1350)", value: "4:5" }], default: "auto", required: false, hint: "Shape of the card in the grid." }
+      - { label: "Big on phones", name: "mobileFull", widget: "boolean", default: false, required: false, hint: "On phones, this project takes the full screen width as a big block. Projects that are not ticked sit two side by side." }
       - { label: "Banner ratio", name: "heroRatio", widget: "select", options: ["21:9", "16:9"], default: "21:9", required: false, hint: "Shape of the banner on the opened page. Use 16:9 for covers with text near the top/bottom so nothing is cropped." }
       - label: "Services"
         name: "services"
@@ -305,6 +306,7 @@ collections:
             widget: "string"
             required: false
             hint: "Paste your Google Form link here (Send > click the link icon in Google Forms to get a shareable URL). When a client picks 'Brand Identity' on the Start a Project page, a link to this form appears. Leave blank to hide it."
+          - { label: "Home page cards: show title and year", name: "homeCardDetails", widget: "boolean", default: false, required: false, hint: "Off = home page shows image-only cards (title appears on hover on desktop). On = title, client and year under each card. The Work page always shows details." }
           - { label: "Footer Blurb", name: "footerBlurb", widget: "text" }
           - label: "Nav Logo"
             name: "navLogo"

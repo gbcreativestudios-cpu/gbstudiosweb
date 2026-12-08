@@ -135,5 +135,6 @@
       }
     ]
   },
-  "showOnHome": true
+  "showOnHome": true,
+  "mobileFull": true
 }

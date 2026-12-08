@@ -612,7 +612,7 @@ const SlideViewer = ({ project, slides, onClose }) => {
   );
 };
 
-const ProjectCard = ({ project, onClick, showCategory = true }) => {
+const ProjectCard = ({ project, onClick, showCategory = true, details = true }) => {
   const cardMedia = pickProjectMedia(project, 'cardMedia');
   const slides = getSlides(project);
   const asSlides = opensAsSlides(project);
@@ -633,16 +633,23 @@ const ProjectCard = ({ project, onClick, showCategory = true }) => {
         {asSlides && slides.length > 1 && (
           <div className="absolute top-1.5 right-1.5 md:top-3 md:right-3 px-1.5 py-[5px] bg-black/55 backdrop-blur-md rounded-[2px] text-[9px] leading-none font-medium border border-white/10 text-white flex items-center gap-1" title="Swipe through"><Layers size={9} />{slides.length}</div>
         )}
+        {!details && (
+          <div className="hidden md:block absolute inset-x-0 bottom-0 p-4 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none">
+            <h3 className="text-lg font-semibold tracking-tight leading-tight">{project.title}</h3>
+          </div>
+        )}
         <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10">
           <div className="w-16 h-16 rounded-full flex items-center justify-center text-white transform scale-50 group-hover:scale-100 transition-transform duration-500 ease-out shadow-xl" style={{ backgroundColor: COLORS.projectCardHoverIconBg, boxShadow: `0 20px 25px -5px ${COLORS.projectCardHoverIconBg}4d` }}>
             <ArrowUpRight size={24} />
           </div>
         </div>
       </div>
+      {details && (
       <div>
         <h3 className="text-base md:text-2xl font-semibold tracking-tight leading-tight">{project.title}</h3>
         <p className="text-white/50 text-xs md:text-sm mt-0.5">{[project.client, project.year].filter(Boolean).join(' \u2014 ')}</p>
       </div>
+      )}
     </motion.div>
     <AnimatePresence>{viewerOpen && <SlideViewer project={project} slides={slides} onClose={() => setViewerOpen(false)} />}</AnimatePresence>
     </>
@@ -664,21 +671,53 @@ const useColumnCount = () => {
   return n;
 };
 
-const MasonryGrid = ({ projects, onSelect, showCategory = true }) => {
+const useIsPhone = () => {
+  const calc = () => typeof window !== 'undefined' && window.innerWidth < 768;
+  const [v, setV] = useState(calc);
+  useEffect(() => {
+    const on = () => setV(calc());
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return v;
+};
+
+const MasonryGrid = ({ projects, onSelect, showCategory = true, details = true }) => {
   const count = useColumnCount();
-  const cols = Array.from({ length: count }, () => ({ h: 0, items: [] }));
+  const phone = useIsPhone();
+  const titleH = details ? 0.2 : 0;
+  const gapY = details ? 'gap-y-5 md:gap-y-6' : 'gap-y-2';
+  const card = (p) => <ProjectCard key={p.id} project={p} onClick={onSelect} showCategory={showCategory} details={details} />;
+  const masonry = (list, n) => {
+    const cols = Array.from({ length: n }, () => ({ h: 0, items: [] }));
+    list.forEach((p) => {
+      const target = cols.reduce((m, c) => (c.h < m.h ? c : m), cols[0]);
+      target.items.push(p);
+      target.h += 1 / cardRatioOf(p) + titleH;
+    });
+    return (
+      <div className="flex items-start gap-x-2">
+        {cols.map((c, i) => (
+          <div key={i} className={`flex-1 min-w-0 flex flex-col ${gapY}`}>{c.items.map(card)}</div>
+        ))}
+      </div>
+    );
+  };
+
+  if (!phone) return masonry(projects, count);
+
+  // Phones: projects marked "big on phones" take a full-width row; the ones between
+  // them sit side by side in two columns (a lone one also goes full width).
+  const segs = [];
   projects.forEach((p) => {
-    const target = cols.reduce((m, c) => (c.h < m.h ? c : m), cols[0]);
-    target.items.push(p);
-    target.h += 1 / cardRatioOf(p) + 0.2; // card height relative to width + title block
+    const last = segs[segs.length - 1];
+    if (p.mobileFull) segs.push({ full: true, items: [p] });
+    else if (last && !last.full) last.items.push(p);
+    else segs.push({ full: false, items: [p] });
   });
   return (
-    <div className="flex items-start gap-x-2">
-      {cols.map((c, i) => (
-        <div key={i} className="flex-1 min-w-0 flex flex-col gap-y-5 md:gap-y-6">
-          {c.items.map((p) => <ProjectCard key={p.id} project={p} onClick={onSelect} showCategory={showCategory} />)}
-        </div>
-      ))}
+    <div className={`flex flex-col ${gapY}`}>
+      {segs.map((sg, i) => (sg.full || sg.items.length === 1 ? <div key={i}>{card(sg.items[0])}</div> : <div key={i}>{masonry(sg.items, 2)}</div>))}
     </div>
   );
 };
@@ -752,7 +791,7 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
       <AnimatePresence mode="wait">
         {activeCategory === 'Motion' ? renderMotionSubcategories() : (
           <motion.div key={`grid-${activeCategory}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <MasonryGrid projects={filteredProjects} onSelect={onProjectSelect} showCategory={activeCategory === 'All'} />
+            <MasonryGrid projects={filteredProjects} onSelect={onProjectSelect} showCategory={activeCategory === 'All'} details={limit ? !!SITE.homeCardDetails : true} />
           </motion.div>
         )}
       </AnimatePresence>
