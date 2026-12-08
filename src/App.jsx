@@ -1201,17 +1201,22 @@ const ProjectDetailPage = ({ project, onBack, onSelectProject }) => {
         document.body
       )}
       {/* Full-bleed banner that runs right up under the floating nav */}
-      <div className={`relative w-full overflow-hidden ${project.heroRatio === '16:9' ? 'md:aspect-video' : 'md:aspect-[21/9]'} aspect-[4/3]`}>
+      <div className={`relative w-full overflow-hidden ${project.heroRatio === '16:9' ? 'md:aspect-video' : 'md:aspect-[21/9]'} aspect-[4/3] min-h-[320px]`}>
         <ProjectMedia media={bannerMedia} alt={project.title} className="w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/25 to-transparent" />
         <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/60 to-transparent pointer-events-none" />
+        {/* Project title sits on the banner, over the shadow */}
+        <div className="absolute inset-x-0 bottom-0 pb-6 md:pb-14">
+          <div className="max-w-[1400px] mx-auto px-6">
+            <h1 className="text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-bold tracking-tighter max-w-4xl leading-[1.02] [text-shadow:0_2px_24px_rgba(0,0,0,0.45)]">{project.title}</h1>
+          </div>
+        </div>
       </div>
 
       <div className="max-w-[1400px] mx-auto px-6">
         <div className="mb-12 md:mb-24 mt-8 md:mt-12">
-          <div className="flex flex-col md:flex-row gap-12 justify-between">
-            <h1 className="text-4xl sm:text-5xl md:text-7xl font-bold tracking-tighter max-w-2xl">{project.title}</h1>
-            <div className="grid grid-cols-2 md:grid-cols-1 gap-6 text-sm">
+          <div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-6 text-sm">
               <div><div className="text-white/40 uppercase tracking-widest mb-1">Client</div><div className="font-medium">{project.client}</div></div>
               <div><div className="text-white/40 uppercase tracking-widest mb-1">Year</div><div className="font-medium">{project.year}</div></div>
               {project.industry && <div><div className="text-white/40 uppercase tracking-widest mb-1">Industry</div><div className="font-medium">{project.industry}</div></div>}

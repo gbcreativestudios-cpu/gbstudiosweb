@@ -5,10 +5,10 @@
   "category": "Brand Identity",
   "industry": "Space Development & Interiors",
   "cardMedia": {
-    "media": "/case-studies/the-wood-hive/cover.webp"
+    "media": "/case-studies/the-wood-hive/bento-thumb.webp"
   },
   "bannerMedia": {
-    "media": "/case-studies/the-wood-hive/cover.webp"
+    "media": "/case-studies/the-wood-hive/banner.webp"
   },
   "heroRatio": "16:9",
   "services": [
@@ -32,17 +32,12 @@
       },
       {
         "type": "showcase",
-        "url": "/case-studies/the-wood-hive/mission-vision.webp",
+        "url": "/case-studies/the-wood-hive/about-mission.webp",
         "drift": false
       },
       {
         "type": "showcase",
-        "url": "/case-studies/the-wood-hive/voice-tone.webp",
-        "drift": false
-      },
-      {
-        "type": "showcase",
-        "url": "/case-studies/the-wood-hive/personality.webp",
+        "url": "/case-studies/the-wood-hive/personality-voice.webp",
         "drift": false
       },
       {
@@ -61,27 +56,17 @@
       },
       {
         "type": "showcase",
-        "url": "/case-studies/the-wood-hive/logo-photo.webp",
-        "drift": true
+        "url": "/case-studies/the-wood-hive/logos.webp",
+        "drift": false
       },
       {
-        "type": "showcase-pair",
-        "img1": "/case-studies/the-wood-hive/logo-primary.webp",
-        "img2": "/case-studies/the-wood-hive/logo-on-brown.webp"
+        "type": "showcase",
+        "url": "/case-studies/the-wood-hive/logo-construction.webp",
+        "drift": false
       },
       {
         "type": "showcase",
         "url": "/case-studies/the-wood-hive/logo-colours.webp",
-        "drift": false
-      },
-      {
-        "type": "showcase",
-        "url": "/case-studies/the-wood-hive/grid.webp",
-        "drift": false
-      },
-      {
-        "type": "showcase",
-        "url": "/case-studies/the-wood-hive/rationale.webp",
         "drift": false
       },
       {
@@ -156,9 +141,9 @@
         "subtitle": "A line pattern drawn from the structure of the mark."
       },
       {
-        "type": "showcase-pair",
-        "img1": "/case-studies/the-wood-hive/pattern-white.webp",
-        "img2": "/case-studies/the-wood-hive/pattern-colour.webp"
+        "type": "showcase",
+        "url": "/case-studies/the-wood-hive/pattern.webp",
+        "drift": false
       },
       {
         "type": "section-heading",
@@ -167,48 +152,28 @@
       },
       {
         "type": "showcase",
-        "url": "/case-studies/the-wood-hive/mock-wall-sign.webp",
-        "drift": true
-      },
-      {
-        "type": "showcase-pair",
-        "img1": "/case-studies/the-wood-hive/mock-laptop.webp",
-        "img2": "/case-studies/the-wood-hive/mock-tablet.webp"
+        "url": "/case-studies/the-wood-hive/stationery-set.webp",
+        "drift": false
       },
       {
         "type": "showcase",
-        "url": "/case-studies/the-wood-hive/mock-reception.webp",
-        "drift": true
-      },
-      {
-        "type": "showcase-pair",
-        "img1": "/case-studies/the-wood-hive/mock-banner.webp",
-        "img2": "/case-studies/the-wood-hive/mock-billboard.webp"
-      },
-      {
-        "type": "showcase-pair",
-        "img1": "/case-studies/the-wood-hive/mock-polo.webp",
-        "img2": "/case-studies/the-wood-hive/mock-bucket-hat.webp"
+        "url": "/case-studies/the-wood-hive/applications.webp",
+        "drift": false
       },
       {
         "type": "showcase",
-        "url": "/case-studies/the-wood-hive/mock-buttons.webp",
-        "drift": true
-      },
-      {
-        "type": "showcase-pair",
-        "img1": "/case-studies/the-wood-hive/mock-envelope.webp",
-        "img2": "/case-studies/the-wood-hive/mock-notebook.webp"
+        "url": "/case-studies/the-wood-hive/hat-laptop.webp",
+        "drift": false
       },
       {
         "type": "showcase",
-        "url": "/case-studies/the-wood-hive/mock-cards.webp",
-        "drift": true
+        "url": "/case-studies/the-wood-hive/social-posts-profile.webp",
+        "drift": false
       },
       {
-        "type": "showcase-pair",
-        "img1": "/case-studies/the-wood-hive/mock-social-profile.webp",
-        "img2": "/case-studies/the-wood-hive/mock-social-posts.webp"
+        "type": "showcase",
+        "url": "/case-studies/the-wood-hive/bento-thumb.webp",
+        "drift": false
       }
     ]
   },
