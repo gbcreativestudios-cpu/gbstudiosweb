@@ -673,13 +673,12 @@ const useColumnCount = () => {
 
 // Phone layout: rows are either a PAIR (two cards of the same shape, so they line
 // up exactly with no empty space) or a BIG full-width card. Pairs come first, then a
-// big one, never two bigs stacked, and never more than two pair rows (a perfect
-// block of 4) before a big one. A card with no same-shape partner goes big.
+// big one, repeating. Two bigs only stack when no matching pair is left.
 const planPhoneRows = (projects) => {
   const same = (a, b) => Math.abs(cardRatioOf(a) - cardRatioOf(b)) < 0.001;
   const queue = projects.slice();
   const rows = [];
-  let lastBig = true, pairRun = 0;
+  let lastBig = true;
   const takePair = (depth) => {
     for (let i = 0; i < Math.min(queue.length, depth); i++) {
       if (queue[i].mobileFull) continue;
@@ -694,13 +693,12 @@ const planPhoneRows = (projects) => {
     return null;
   };
   while (queue.length) {
-    const wantPair = lastBig || pairRun < 2;
-    let pair = null;
-    if (wantPair && !queue[0].mobileFull) pair = same(queue[0], queue[1] || queue[0]) && queue[1] && !queue[1].mobileFull ? takePair(2) : takePair(6);
-    if (!pair && wantPair && lastBig) pair = takePair(8); // avoid stacking two bigs
-    if (pair) { rows.push({ type: 'pair', items: pair }); lastBig = false; pairRun += 1; continue; }
+    // Strict rhythm: a pair of same-shaped cards, then one full-width card, repeat.
+    // If no matching pair is left, the next card simply goes full width.
+    const pair = lastBig ? takePair(8) : null;
+    if (pair) { rows.push({ type: 'pair', items: pair }); lastBig = false; continue; }
     rows.push({ type: 'big', items: [queue.shift()] });
-    lastBig = true; pairRun = 0;
+    lastBig = true;
   }
   return rows;
 };
