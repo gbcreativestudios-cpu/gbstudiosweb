@@ -671,38 +671,6 @@ const useColumnCount = () => {
   return n;
 };
 
-// Phone layout: rows are either a PAIR (two cards of the same shape, so they line
-// up exactly with no empty space) or a BIG full-width card. Pairs come first, then a
-// big one, repeating. Two bigs only stack when no matching pair is left.
-const planPhoneRows = (projects) => {
-  const same = (a, b) => Math.abs(cardRatioOf(a) - cardRatioOf(b)) < 0.001;
-  const queue = projects.slice();
-  const rows = [];
-  let lastBig = true;
-  const takePair = (depth) => {
-    for (let i = 0; i < Math.min(queue.length, depth); i++) {
-      if (queue[i].mobileFull) continue;
-      for (let j = i + 1; j < Math.min(queue.length, depth); j++) {
-        if (!queue[j].mobileFull && same(queue[i], queue[j])) {
-          const pair = [queue[i], queue[j]];
-          queue.splice(j, 1); queue.splice(i, 1);
-          return pair;
-        }
-      }
-    }
-    return null;
-  };
-  while (queue.length) {
-    // Strict rhythm: a pair of same-shaped cards, then one full-width card, repeat.
-    // If no matching pair is left, the next card simply goes full width.
-    const pair = lastBig ? takePair(8) : null;
-    if (pair) { rows.push({ type: 'pair', items: pair }); lastBig = false; continue; }
-    rows.push({ type: 'big', items: [queue.shift()] });
-    lastBig = true;
-  }
-  return rows;
-};
-
 const useIsPhone = () => {
   const calc = () => typeof window !== 'undefined' && window.innerWidth < 768;
   const [v, setV] = useState(calc);
@@ -738,16 +706,8 @@ const MasonryGrid = ({ projects, onSelect, showCategory = true, details = true }
 
   if (!phone) return masonry(projects, count);
 
-  // Phones: pairs of equal-shaped cards alternate with full-width cards (see planPhoneRows).
-  return (
-    <div className={`flex flex-col ${gapY}`}>
-      {planPhoneRows(projects).map((r, i) => (
-        r.type === 'big'
-          ? <div key={i}>{card(r.items[0])}</div>
-          : <div key={i} className="flex gap-x-2">{r.items.map((p) => <div key={p.id} className="flex-1 min-w-0">{card(p)}</div>)}</div>
-      ))}
-    </div>
-  );
+  // Phones: every project is a full-width block.
+  return <div className={`flex flex-col ${gapY}`}>{projects.map(card)}</div>;
 };
 
 const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, initialCategory = 'All' }) => {
@@ -760,7 +720,9 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
   const homeCurated = !!limit && activeCategory === 'All';
   const pool = homeCurated ? PROJECTS.filter(p => p.showOnHome) : PROJECTS;
   const matching = activeCategory === 'All' ? pool : pool.filter(p => p.category === activeCategory);
-  const filteredProjects = homeCurated ? matching.slice(0, limit) : matching;
+  // On the home page a category can have its own cap ("Home page limit" in Decap); blank/0 = show all.
+  const catLimit = limit && activeCategory !== 'All' ? Number(CATEGORIES.find(c => c.name === activeCategory)?.homeLimit) || 0 : 0;
+  const filteredProjects = homeCurated ? matching.slice(0, limit) : catLimit > 0 ? matching.slice(0, catLimit) : matching;
   useEffect(() => { if (standalone) window.scrollTo(0, 0); }, []);
 
   const renderMotionSubcategories = () => (
@@ -1212,14 +1174,22 @@ const ProjectDetailPage = ({ project, onBack }) => {
 
   return (
     <motion.div initial={{ opacity: 0, y: 50 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 50 }} className="pb-32 min-h-screen" style={{ backgroundColor: COLORS.projectDetailBg }}>
+      {/* Round back button: fixed under the nav, lined up with the nav's left edge, always visible */}
+      {createPortal(
+        <div className="fixed top-[76px] md:top-[104px] inset-x-0 z-[45] flex justify-center px-4 md:px-12 pointer-events-none">
+          <div className="w-full max-w-[1280px]">
+            <button onClick={onBack} aria-label="Back to Work" className="pointer-events-auto w-11 h-11 flex items-center justify-center rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-white/90 hover:text-white hover:bg-black/70 transition-colors">
+              <ChevronLeft size={22} />
+            </button>
+          </div>
+        </div>,
+        document.body
+      )}
       {/* Full-bleed banner that runs right up under the floating nav */}
       <div className={`relative w-full overflow-hidden ${project.heroRatio === '16:9' ? 'md:aspect-video' : 'md:aspect-[21/9]'} aspect-[4/3]`}>
         <ProjectMedia media={bannerMedia} alt={project.title} className="w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />
         <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/60 to-transparent pointer-events-none" />
-        <button onClick={onBack} className="absolute top-20 md:top-28 left-4 md:left-12 z-10 flex items-center gap-1.5 px-3 py-2 rounded-[4px] bg-black/40 backdrop-blur-md border border-white/10 text-sm text-white/80 hover:text-white hover:bg-black/60 transition-colors">
-          <ChevronLeft size={16} /> Back to Work
-        </button>
       </div>
 
       <div className="max-w-[1400px] mx-auto px-6">
@@ -1794,7 +1764,7 @@ const App = () => {
             <motion.div key="home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: -50 }} transition={{ duration: 0.5 }}>
               <Hero onNavigate={navigate} />
               <BrandTicker />
-              <WorkSection limit={10} onViewAll={(cat) => navigate('work', null, cat)} onProjectSelect={(p) => navigate('project', p)} />
+              <WorkSection limit={6} onViewAll={(cat) => navigate('work', null, cat)} onProjectSelect={(p) => navigate('project', p)} />
               <ProcessSection />
               <PushingBoundariesSection />
               <TestimonialsMarquee />
