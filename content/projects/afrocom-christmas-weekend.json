@@ -1,18 +1,21 @@
 {
-  "title": "Afrocom Christmas Weekend",
+  "title": "Afrocom Xmas Weekend",
   "client": "Afrocom",
   "year": "2026",
   "category": "Event Visuals",
-  "openAs": "slides",
   "cardMedia": {
     "media": "/event-posters/afrocom-christmas-weekend.webp"
   },
   "bannerMedia": {
     "media": "/event-posters/afrocom-christmas-weekend.webp"
   },
+  "openAs": "slides",
   "slides": [
     "/event-posters/afrocom-christmas-weekend.webp",
     "/event-posters/xmas-baddies.webp"
   ],
-  "showOnHome": true
+  "showOnHome": true,
+  "content": {
+    "motionAssets": []
+  }
 }
