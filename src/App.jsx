@@ -920,14 +920,21 @@ const TestimonialsMarquee = () => {
       {useImage
         ? <div className="absolute inset-0 bg-black/10" />
         : <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 mix-blend-overlay"></div>}
-      <div className="max-w-[1400px] mx-auto px-6 relative z-10 mb-16 flex justify-between items-end">
+      <div className="max-w-[1400px] mx-auto px-6 relative z-30 mb-16 flex justify-between items-end">
         <h2 className="text-sm font-bold uppercase tracking-widest text-white/90">Client Outcomes</h2>
       </div>
+      {useImage && (() => {
+        const cw = 'min(100%, 1400px)', L = `calc((100% - ${cw}) / 2)`, R = `calc((100% + ${cw}) / 2)`, F = `calc(${cw} * 0.12)`;
+        const m = `linear-gradient(to right, #000 0, #000 ${L}, transparent calc(${L} + ${F}), transparent calc(${R} - ${F}), #000 ${R}, #000 100%)`;
+        return <div aria-hidden className="absolute inset-0 z-20 pointer-events-none" style={{
+          backgroundImage: `linear-gradient(rgba(0,0,0,.1), rgba(0,0,0,.1)), url("${SITE.reviews.bg_image}")`,
+          backgroundSize: 'cover', backgroundPosition: 'center', WebkitMaskImage: m, maskImage: m }} />;
+      })()}
       <div className="max-w-[1400px] mx-auto px-6 relative z-10">
-        <div className="overflow-hidden flex" style={FADE_MASK}>
+        <div className="overflow-hidden flex" style={useImage ? undefined : FADE_MASK}>
           <motion.div animate={{ x: ["0%", "-50%"] }} transition={{ ease: "linear", duration: 40, repeat: Infinity }} className="flex gap-8 min-w-max">
             {items.map((t, i) => (
-              <div key={i} className="w-[400px] md:w-[500px] bg-[#0a0716]/85 backdrop-blur-2xl p-10 rounded-[8px] flex flex-col justify-between flex-shrink-0 border border-white/20 text-white shadow-[0_8px_32px_rgba(0,0,0,0.15)]">
+              <div key={i} className="w-[400px] md:w-[500px] bg-black/20 backdrop-blur-[40px] backdrop-saturate-150 p-10 rounded-[8px] flex flex-col justify-between flex-shrink-0 border border-white/20 text-white shadow-[0_8px_32px_rgba(0,0,0,0.15)]">
                 <div>
                   <Quote size={40} className="text-white/30 mb-6" />
                   <p className="text-xl md:text-2xl font-medium leading-relaxed mb-8 text-white">"{t.text}"</p>
