@@ -1,13 +1,13 @@
 {
   "footerBlurb": "Thoughtfully crafted. Purposefully designed.",
   "brandIdentityFormUrl": "https://forms.gle/WDDZQQJh3z2A4GvA9",
-  "footerLogo": "/uploads/gb-studios-logo-full.webp",
+  "footerLogo": "/uploads/gb-studios-logo.svg",
   "brands": [
     "/uploads/c-c-04.png",
     "/uploads/main-logo-white.png",
     "/uploads/icon-white.png"
   ],
-  "navLogo": "/uploads/colored-white-500x.webp",
+  "navLogo": "/uploads/gb-studios-logo.svg",
   "favicon": "/uploads/fav-2-500x.webp",
   "hero": {
     "media_type": "video",
@@ -16,10 +16,11 @@
     "media_image": "",
     "alignment": "bottom-left",
     "headline": "Creativity Without Limits",
-    "subheadline": "Ideas become extraordinary when they're free from convention. We create work that challenges expectations and earns attention."
+    "subheadline": "Ideas become extraordinary when they're free from convention. We create work that challenges expectations and earns attention.",
+    "media_poster": "/uploads/hero-poster.webp"
   },
   "contactEmail": "gbcreativestudios@gmail.com",
-  "navLogoHeight": 16,
+  "navLogoHeight": 28,
   "footerLogoHeight": 16,
   "tickerLogoHeight": 40,
   "tickerSpeed": 5,

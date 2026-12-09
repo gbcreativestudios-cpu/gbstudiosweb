@@ -132,7 +132,8 @@ const COLORS = {
 // A generic, always-available fallback image — used whenever a CMS image
 // field is empty or the URL it points to 404s, so a broken link never shows
 // up as a broken-image icon on the live site.
-const FALLBACK_IMAGE = 'https://picsum.photos/seed/gb-studios-fallback/800/1000';
+// Plain dark tile (no stock photo): shown only if an uploaded image is missing.
+const FALLBACK_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='5'%3E%3Crect width='4' height='5' fill='%23101010'/%3E%3C/svg%3E";
 
 // --- UTILITY COMPONENTS & HELPERS ---
 
@@ -299,7 +300,9 @@ const UniversalMedia = ({ media, className, muted = true, loop = true, controls 
     // If a video file 404s or fails to decode, fall back to a static image
     // instead of leaving a black box on the page.
     if (videoFailed) {
-      return <SafeImage src={FALLBACK_IMAGE} alt={media.title || 'Media unavailable'} className={className} />;
+      return media.poster
+        ? <img src={media.poster} alt="" className={className} />
+        : <div className={className} style={{ backgroundColor: '#101010' }} />;
     }
     return (
       <div ref={ref} className="w-full h-full relative">
@@ -311,7 +314,8 @@ const UniversalMedia = ({ media, className, muted = true, loop = true, controls 
           loop={loop}
           controls={controls}
           playsInline
-          preload="metadata"
+          poster={media.poster || undefined}
+          preload={media.poster ? 'auto' : 'metadata'}
           onError={() => setVideoFailed(true)}
         />
       </div>
@@ -898,6 +902,9 @@ const PushingBoundariesSection = () => {
   );
 };
 
+// Stand-in painted under the reviews image so the section never flashes a flat
+// colour while the (large) image downloads. Roughly matches the gradient's colours.
+const REVIEWS_PLACEHOLDER = 'radial-gradient(60% 70% at 12% 12%, #fb5519 0%, transparent 70%), radial-gradient(45% 55% at 92% 8%, #f3e9f6 0%, transparent 70%), radial-gradient(55% 60% at 8% 95%, #4290ff 0%, transparent 70%), radial-gradient(70% 70% at 90% 90%, #2b076c 0%, transparent 75%)';
 const TestimonialsMarquee = () => {
   if (!TESTIMONIALS.length) return null;
 
@@ -914,7 +921,7 @@ const TestimonialsMarquee = () => {
     <section
       className="py-32 text-white overflow-hidden relative"
       style={useImage
-        ? { backgroundColor: COLORS.testimonialsSectionBg, backgroundImage: `url("${SITE.reviews.bg_image}")`, backgroundSize: 'cover', backgroundPosition: 'center' }
+        ? { backgroundColor: '#8d3a82', backgroundImage: `url("${SITE.reviews.bg_image}"), ${REVIEWS_PLACEHOLDER}`, backgroundSize: 'cover', backgroundPosition: 'center' }
         : { backgroundColor: COLORS.testimonialsSectionBg }}
     >
       {useImage
@@ -927,7 +934,7 @@ const TestimonialsMarquee = () => {
         const cw = 'min(100%, 1400px)', L = `calc((100% - ${cw}) / 2)`, R = `calc((100% + ${cw}) / 2)`, F = `calc(${cw} * 0.12)`;
         const m = `linear-gradient(to right, #000 0, #000 ${L}, transparent calc(${L} + ${F}), transparent calc(${R} - ${F}), #000 ${R}, #000 100%)`;
         return <div aria-hidden className="absolute inset-0 z-20 pointer-events-none" style={{
-          backgroundImage: `linear-gradient(rgba(0,0,0,.1), rgba(0,0,0,.1)), url("${SITE.reviews.bg_image}")`,
+          backgroundImage: `linear-gradient(rgba(0,0,0,.1), rgba(0,0,0,.1)), url("${SITE.reviews.bg_image}"), ${REVIEWS_PLACEHOLDER}`,
           backgroundSize: 'cover', backgroundPosition: 'center', WebkitMaskImage: m, maskImage: m }} />;
       })()}
       <div className="max-w-[1400px] mx-auto px-6 relative z-10">

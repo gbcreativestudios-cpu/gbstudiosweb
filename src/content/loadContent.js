@@ -77,7 +77,7 @@ export const resolveHeroMedia = (hero) => {
     return { type: 'image', url: hero.media_image };
   }
   const url = hero.media_video_upload || hero.media_video_url;
-  return url ? { url } : null;
+  return url ? { url, poster: hero.media_poster || '' } : null;
 };
 
 // Project card thumbnail and project-page banner are two independent media
