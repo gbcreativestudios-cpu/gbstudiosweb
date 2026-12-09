@@ -5,10 +5,10 @@
   "category": "Brand Identity",
   "industry": "Strategic Advisory",
   "cardMedia": {
-    "media": "/case-studies/culture-and-capital/cover.webp"
+    "media": "/case-studies/culture-and-capital/bento-thumb.webp"
   },
   "bannerMedia": {
-    "media": "/case-studies/culture-and-capital/cover.webp"
+    "media": "/case-studies/culture-and-capital/banner.webp"
   },
   "heroRatio": "16:9",
   "services": [
@@ -20,82 +20,39 @@
     "strategy": "To evolve Culture & Capital Advisory into a trusted strategic partner for growing businesses, with an identity that communicates clarity, structure and people-centred advisory.",
     "blocks": [
       {
-        "type": "section-heading",
-        "title": "The Brand",
-        "subtitle": "A strategic advisory firm built on three systems: strategy, capital and culture."
-      },
-      {
-        "type": "text",
-        "text": "Culture & Capital Advisory helps organizations gain clarity, strengthen operations and scale with strategic confidence. The firm partners with founder-led businesses, startups, professional service firms, family-owned enterprises and mission-driven organizations, from financial clarity and strategic roadmaps to operational systems and fractional leadership support."
-      },
-      {
         "type": "showcase",
-        "url": "/case-studies/culture-and-capital/mission-vision.webp",
+        "url": "/case-studies/culture-and-capital/about-mission.webp",
         "drift": false
       },
       {
         "type": "showcase",
-        "url": "/case-studies/culture-and-capital/core-values.webp",
-        "drift": false
-      },
-      {
-        "type": "section-heading",
-        "title": "The Logo",
-        "subtitle": "Two Cs merged into one continuous, human form."
-      },
-      {
-        "type": "text",
-        "text": "The mark combines the two C initials of Culture & Capital into a single unified monogram. Its continuous curved structure suggests fluidity and approachability, while the overlapping forms create depth and reinforce the idea of cultural alignment and financial direction working together."
-      },
-      {
-        "type": "showcase",
-        "url": "/case-studies/culture-and-capital/rationale.webp",
+        "url": "/case-studies/culture-and-capital/logo-rationale.webp",
         "drift": false
       },
       {
         "type": "showcase",
-        "url": "/case-studies/culture-and-capital/grid.webp",
+        "url": "/case-studies/culture-and-capital/logo-variations.webp",
         "drift": false
       },
       {
         "type": "showcase",
-        "url": "/case-studies/culture-and-capital/variations.webp",
+        "url": "/case-studies/culture-and-capital/logo-system.webp",
         "drift": false
       },
       {
         "type": "showcase",
-        "url": "/case-studies/culture-and-capital/colour-usage.webp",
+        "url": "/case-studies/culture-and-capital/colours.webp",
         "drift": false
       },
       {
         "type": "showcase",
-        "url": "/case-studies/culture-and-capital/mark-tiles.webp",
-        "drift": false
-      },
-      {
-        "type": "showcase-pair",
-        "img1": "/case-studies/culture-and-capital/logo-tiles-1.webp",
-        "img2": "/case-studies/culture-and-capital/logo-tiles-2.webp"
-      },
-      {
-        "type": "showcase",
-        "url": "/case-studies/culture-and-capital/type-primary.webp",
+        "url": "/case-studies/culture-and-capital/typography.webp",
         "drift": false
       },
       {
         "type": "showcase",
-        "url": "/case-studies/culture-and-capital/type-secondary.webp",
+        "url": "/case-studies/culture-and-capital/id-card-social.webp",
         "drift": false
-      },
-      {
-        "type": "section-heading",
-        "title": "Social",
-        "subtitle": "The identity in use on a professional profile."
-      },
-      {
-        "type": "showcase",
-        "url": "/case-studies/culture-and-capital/social-profile.webp",
-        "drift": true
       }
     ]
   },
