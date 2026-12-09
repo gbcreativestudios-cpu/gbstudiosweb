@@ -307,7 +307,7 @@ collections:
             required: false
             hint: "Paste your Google Form link here (Send > click the link icon in Google Forms to get a shareable URL). When a client picks 'Brand Identity' on the Start a Project page, a link to this form appears. Leave blank to hide it."
           - { label: "Home page project limit (desktop)", name: "homeProjectLimit", widget: "number", value_type: "int", min: 1, default: 9, required: false, hint: "How many projects show on the home page under All on desktop (default 9). Only projects ticked Show on home page count." }
-          - { label: "Home page project limit (phone)", name: "homeProjectLimitPhone", widget: "number", value_type: "int", min: 1, default: 6, required: false, hint: "Same, for smartphones (default 6)." }
+          - { label: "Home page project limit (phone)", name: "homeProjectLimitPhone", widget: "number", value_type: "int", min: 1, default: 8, required: false, hint: "Same, for smartphones (default 8)." }
           - { label: "Home page cards: show title and year", name: "homeCardDetails", widget: "boolean", default: false, required: false, hint: "Off = home page shows image-only cards (title appears on hover on desktop). On = title, client and year under each card. The Work page always shows details." }
           - { label: "Footer Blurb", name: "footerBlurb", widget: "text" }
           - label: "Nav Logo"

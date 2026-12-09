@@ -445,13 +445,31 @@ const TICKER_FADE_VERT = easedMask('to bottom', 22);
 
 // One strip of project thumbnails, scrolled with a CSS (compositor) animation so it
 // stays smooth on phones. The list is repeated so half the track is a seamless loop.
+// Same scroll speed (px/s) for every ticker on the site: the loop time is worked out from
+// the track's real width, so bigger/smaller strips all travel at the same pace.
+const TICKER_SPEED = { phone: 46, desktop: 72 };
+const useMarqueeDuration = (ref, speed, dep) => {
+  const [d, setD] = useState(null);
+  useEffect(() => {
+    const calc = () => { const el = ref.current; if (el && el.scrollWidth) setD(Math.round(el.scrollWidth / 2 / speed)); };
+    calc();
+    window.addEventListener('resize', calc);
+    return () => window.removeEventListener('resize', calc);
+  }, [speed, dep]);
+  return d;
+};
+
 const MarqueeRow = ({ items, duration = 130, reverse = false }) => {
   const copies = [...items, ...items, ...items, ...items];
+  const phone = useIsPhone();
+  const trackRef = useRef(null);
+  const speed = (phone ? TICKER_SPEED.phone : TICKER_SPEED.desktop) * (reverse ? 130 / 150 : 1);
+  const d = useMarqueeDuration(trackRef, speed, items.length);
   return (
     <div className="flex">
-      <div className={`marquee-track ${reverse ? 'marquee-reverse' : ''}`} style={{ '--marquee-duration': `${duration}s` }}>
+      <div ref={trackRef} className={`marquee-track ${reverse ? 'marquee-reverse' : ''}`} style={{ '--marquee-duration': `${d || duration}s` }}>
         {copies.map((img, i) => (
-          <div key={i} className="w-[150px] md:w-[240px] aspect-[1080/1350] mr-2 overflow-hidden flex-shrink-0">
+          <div key={i} className="w-[190px] md:w-[320px] aspect-[1080/1350] mr-2 overflow-hidden flex-shrink-0">
             <SafeImage src={img} className="w-full h-full object-cover" alt="Project snapshot" decoding="async" />
           </div>
         ))}
@@ -728,7 +746,7 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
   // Home "All" = only the projects marked "Show on home page" (max `limit`).
   // Any other filter lists every project in that category, even on the home page.
   const phone = useIsPhone();
-  const cap = limit ? (phone ? (Number(SITE.homeProjectLimitPhone) || 6) : (Number(SITE.homeProjectLimit) || 9)) : 0;
+  const cap = limit ? (phone ? (Number(SITE.homeProjectLimitPhone) || 8) : (Number(SITE.homeProjectLimit) || 9)) : 0;
   const homeCurated = !!limit && activeCategory === 'All';
   const pool = homeCurated ? PROJECTS.filter(p => p.showOnHome) : PROJECTS;
   const matching = activeCategory === 'All' ? pool : pool.filter(p => p.category === activeCategory);
@@ -784,7 +802,7 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
             <button
               key={cat}
               onClick={() => setActiveCategory(cat)}
-              className={`px-5 py-2 rounded-[4px] text-sm font-medium transition-all duration-300 ${activeCategory === cat ? 'text-black' : 'text-white/70 hover:text-white border border-white/5 hover:bg-[var(--filter-hover-bg)]'}`}
+              className={`px-5 py-2 rounded-[4px] text-sm font-medium border transition-all duration-300 ${activeCategory === cat ? 'border-transparent' : 'border-white/25 hover:border-white/40'} ${activeCategory === cat ? 'text-black' : 'text-white/70 hover:text-white hover:bg-[var(--filter-hover-bg)]'}`}
               style={{ backgroundColor: activeCategory === cat ? COLORS.workFilterActiveBg : COLORS.workFilterInactiveBg, '--filter-hover-bg': COLORS.workFilterInactiveHoverBg }}
             >
               {cat}
@@ -1181,12 +1199,19 @@ const ProjectTicker = ({ project }) => {
   let base = imgs;
   while (base.length < 8) base = [...base, ...imgs];
   const track = [...base, ...base];
+  return <ProjectTickerTrack track={track} shapes={shapes} />;
+};
+
+const ProjectTickerTrack = ({ track, shapes }) => {
+  const phone = useIsPhone();
+  const trackRef = useRef(null);
+  const d = useMarqueeDuration(trackRef, phone ? TICKER_SPEED.phone : TICKER_SPEED.desktop, track.length);
   return (
     <div className="mt-16 md:mt-24 overflow-hidden" style={TICKER_FADE_SIDES}>
      <div className="py-6" style={TICKER_FADE_VERT}>
-      <div className="marquee-track" style={{ '--marquee-duration': `${Math.max(80, base.length * 12)}s` }}>
+      <div ref={trackRef} className="marquee-track" style={{ '--marquee-duration': `${d || 120}s` }}>
         {track.map((src, i) => (
-          <div key={i} className="h-[380px] md:h-[640px] mr-2 flex-shrink-0 overflow-hidden" style={{ aspectRatio: shapes[src] }}>
+          <div key={i} className="h-[237px] md:h-[400px] mr-2 flex-shrink-0 overflow-hidden" style={{ aspectRatio: shapes[src] }}>
             <img src={src} alt="" decoding="async" className="w-full h-full object-cover block" />
           </div>
         ))}
