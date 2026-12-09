@@ -1154,20 +1154,40 @@ const collectProjectImages = (project) => {
   return out;
 };
 
-// Slow, endless strip of the project's own images, each shown at its own shape.
+// Slow, endless strip of the project's own images. Portrait slides are preferred; each
+// item gets its exact shape up-front (measured once) so the track has a fixed width even
+// before the pictures finish loading, which keeps it moving on phones.
+const useImageShapes = (urls) => {
+  const [shapes, setShapes] = useState({});
+  const key = urls.join('|');
+  useEffect(() => {
+    let alive = true;
+    urls.forEach((u) => {
+      const im = new Image();
+      im.onload = () => { if (alive && im.naturalWidth) setShapes((s) => (s[u] ? s : { ...s, [u]: im.naturalWidth / im.naturalHeight })); };
+      im.src = u;
+    });
+    return () => { alive = false; };
+  }, [key]);
+  return shapes;
+};
+
 const ProjectTicker = ({ project }) => {
-  const imgs = collectProjectImages(project);
-  if (imgs.length < 2) return null;
+  const all = collectProjectImages(project);
+  const shapes = useImageShapes(all);
+  if (all.length < 2 || all.some((u) => !shapes[u])) return null;
+  const portrait = all.filter((u) => shapes[u] < 1);
+  const imgs = portrait.length >= 4 ? portrait : all;
   let base = imgs;
-  while (base.length < 10) base = [...base, ...imgs];
+  while (base.length < 8) base = [...base, ...imgs];
   const track = [...base, ...base];
   return (
     <div className="mt-16 md:mt-24 overflow-hidden" style={TICKER_FADE_SIDES}>
      <div className="py-6" style={TICKER_FADE_VERT}>
-      <div className="marquee-track" style={{ '--marquee-duration': `${Math.max(60, base.length * 9)}s` }}>
+      <div className="marquee-track" style={{ '--marquee-duration': `${Math.max(80, base.length * 12)}s` }}>
         {track.map((src, i) => (
-          <div key={i} className="h-[170px] md:h-[260px] mr-2 flex-shrink-0 overflow-hidden">
-            <SafeImage src={src} alt="" decoding="async" className="h-full w-auto max-w-none block" />
+          <div key={i} className="h-[380px] md:h-[640px] mr-2 flex-shrink-0 overflow-hidden" style={{ aspectRatio: shapes[src] }}>
+            <img src={src} alt="" decoding="async" className="w-full h-full object-cover block" />
           </div>
         ))}
       </div>
@@ -1813,7 +1833,7 @@ const App = () => {
             </motion.div>
           )}
           {currentRoute === 'project' && (
-            <motion.div key="project" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.5 }}>
+            <motion.div key={`project-${selectedProject?.id || ''}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.5 }}>
               <ProjectDetailPage project={selectedProject} onBack={() => navigate('home')} onSelectProject={(p) => navigate('project', p)} />
             </motion.div>
           )}

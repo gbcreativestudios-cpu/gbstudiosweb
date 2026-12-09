@@ -85,60 +85,9 @@
         "drift": false
       },
       {
-        "type": "section-heading",
-        "title": "Colour",
-        "subtitle": "Warm wood tones balanced by a calm, structured blue."
-      },
-      {
-        "type": "colour-palette",
-        "text": "Primary colours carry the warmth of timber and the glow of finished interiors. Secondary blues add structure and contrast. Tap a swatch to copy its hex code.",
-        "colours": [
-          {
-            "name": "Wood Brown",
-            "hex": "#592D10",
-            "role": "Primary"
-          },
-          {
-            "name": "Craft Amber",
-            "hex": "#D88B36",
-            "role": "Primary"
-          },
-          {
-            "name": "Honey Gold",
-            "hex": "#EDB65F",
-            "role": "Primary"
-          },
-          {
-            "name": "Sky Blue",
-            "hex": "#7EB5D6",
-            "role": "Secondary"
-          },
-          {
-            "name": "Ocean Blue",
-            "hex": "#2A75A9",
-            "role": "Secondary"
-          },
-          {
-            "name": "Midnight Navy",
-            "hex": "#1B3357",
-            "role": "Secondary"
-          }
-        ]
-      },
-      {
-        "type": "section-heading",
-        "title": "Typography",
-        "subtitle": "Nalieta for headings, Inter for everything else."
-      },
-      {
         "type": "showcase",
-        "url": "/case-studies/the-wood-hive/typography.webp",
+        "url": "/case-studies/the-wood-hive/typography-colour.webp",
         "drift": false
-      },
-      {
-        "type": "section-heading",
-        "title": "Pattern",
-        "subtitle": "A line pattern drawn from the structure of the mark."
       },
       {
         "type": "showcase",
@@ -168,11 +117,6 @@
       {
         "type": "showcase",
         "url": "/case-studies/the-wood-hive/social-posts-profile.webp",
-        "drift": false
-      },
-      {
-        "type": "showcase",
-        "url": "/case-studies/the-wood-hive/bento-thumb.webp",
         "drift": false
       }
     ]

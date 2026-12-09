@@ -78,42 +78,6 @@
         "img2": "/case-studies/culture-and-capital/logo-tiles-2.webp"
       },
       {
-        "type": "section-heading",
-        "title": "Colour",
-        "subtitle": "A restrained, warm neutral palette with a single confident accent."
-      },
-      {
-        "type": "colour-palette",
-        "text": "Charcoal, stone and linen carry the brand with calm and clarity. The coral accent is used sparingly to add energy. Tap a swatch to copy its hex code.",
-        "colours": [
-          {
-            "name": "Charcoal",
-            "hex": "#30302F",
-            "role": "Primary"
-          },
-          {
-            "name": "Stone",
-            "hex": "#76726A",
-            "role": "Primary"
-          },
-          {
-            "name": "Linen",
-            "hex": "#F4EDE4",
-            "role": "Primary"
-          },
-          {
-            "name": "Coral",
-            "hex": "#E45F3C",
-            "role": "Accent"
-          }
-        ]
-      },
-      {
-        "type": "section-heading",
-        "title": "Typography",
-        "subtitle": "Canela for the logo and headings, Avenir for body and sub-headings."
-      },
-      {
         "type": "showcase",
         "url": "/case-studies/culture-and-capital/type-primary.webp",
         "drift": false

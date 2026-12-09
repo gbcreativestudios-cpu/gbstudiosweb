@@ -70,11 +70,6 @@
         "type": "showcase",
         "url": "/case-studies/shays-place/mock-cards.webp",
         "drift": false
-      },
-      {
-        "type": "showcase",
-        "url": "/case-studies/shays-place/bento-thumb.webp",
-        "drift": false
       }
     ]
   },
