@@ -3,11 +3,14 @@
   "brandIdentityFormUrl": "https://forms.gle/WDDZQQJh3z2A4GvA9",
   "footerBlurb": "Thoughtfully crafted. Purposefully designed.",
   "navLogo": [
-    "/uploads/white-500x.webp"
+    "/uploads/white-500x.webp",
+    "/uploads/asset-33.webp"
   ],
-  "navLogoHeight": 25,
+  "navLogoHeight": 22,
   "footerLogo": [
-    "/uploads/white-mark.webp"
+    "/uploads/white-mark.webp",
+    "/uploads/logo.webp",
+    "/uploads/asset-33.webp"
   ],
   "footerLogoHeight": 18,
   "favicon": [
@@ -18,7 +21,7 @@
     "/uploads/main-logo-white.png",
     "/uploads/icon-white.png"
   ],
-  "tickerLogoHeight": 85,
+  "tickerLogoHeight": 84,
   "tickerSpeed": 5,
   "reviews": {
     "bg_type": "color",
