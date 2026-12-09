@@ -212,14 +212,17 @@ const Logo = ({ variant = "nav" }) => {
   );
 };
 
-const MagneticButton = ({ children, onClick, className = '', variant = 'primary' }) => {
+const MagneticButton = ({ children, onClick, className = '', variant = 'primary', magnetic = true }) => {
   const buttonRef = useRef(null);
   const [position, setPosition] = useState({ x: 0, y: 0 });
 
   const handleMouseMove = (e) => {
     const { clientX, clientY } = e;
     const { left, top, width, height } = buttonRef.current.getBoundingClientRect();
-    setPosition({ x: (clientX - (left + width / 2)) * 0.3, y: (clientY - (top + height / 2)) * 0.3 });
+    if (!magnetic) return;
+    // Small, clamped pull so the button never drifts out of its frame
+    const clamp = (v) => Math.max(-6, Math.min(6, v));
+    setPosition({ x: clamp((clientX - (left + width / 2)) * 0.12), y: clamp((clientY - (top + height / 2)) * 0.12) });
   };
   const handleMouseLeave = () => setPosition({ x: 0, y: 0 });
 
@@ -248,6 +251,19 @@ const MagneticButton = ({ children, onClick, className = '', variant = 'primary'
     </motion.button>
   );
 };
+
+// Start Project button: review-section gradient (no grain). On hover the colour
+// swipes up and out to reveal white, and the label slides up with it.
+const CTA_GRADIENT = 'linear-gradient(110deg, #ff5a1a 0%, #e0457a 34%, #8a3fc4 68%, #3a6bff 100%)';
+const GradientCTA = ({ onClick, className = '', children = 'Start Project' }) => (
+  <button onClick={onClick} className={`group relative overflow-hidden rounded-[4px] bg-white text-sm font-medium ${className}`}>
+    <span aria-hidden className="absolute inset-0 transition-transform duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] group-hover:-translate-y-full" style={{ background: CTA_GRADIENT }} />
+    <span className="relative block overflow-hidden">
+      <span className="block text-white transition-transform duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] group-hover:-translate-y-full">{children}</span>
+      <span aria-hidden className="absolute inset-0 block translate-y-full text-black transition-transform duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] group-hover:translate-y-0">{children}</span>
+    </span>
+  </button>
+);
 
 // --- GLOBAL MEDIA HANDLER ---
 const UniversalMedia = ({ media, className, muted = true, loop = true, controls = false, autoPlayInView = true }) => {
@@ -832,7 +848,7 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
 
       {onViewAll && (
         <div className="mt-20">
-          <MagneticButton variant="primary" className="w-full" onClick={() => onViewAll(activeCategory)}>
+          <MagneticButton variant="primary" magnetic={false} className="w-full" onClick={() => onViewAll(activeCategory)}>
             View all projects <ArrowRight size={18} className="ml-2" />
           </MagneticButton>
         </div>
@@ -1836,7 +1852,7 @@ const App = () => {
         </div>
 
         <div className="hidden md:flex justify-end">
-          <button onClick={() => navigate('start')} className="px-5 py-2 text-sm font-medium rounded-[4px] transition-colors hover:bg-[var(--nav-cta-hover)] hover:text-white" style={{ backgroundColor: COLORS.navCtaBg, color: '#000000', '--nav-cta-hover': COLORS.navCtaHoverBg }}>Start Project</button>
+          <GradientCTA onClick={() => navigate('start')} className="px-5 py-2" />
         </div>
 
         <button className="md:hidden relative z-50" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
@@ -1851,7 +1867,7 @@ const App = () => {
             <button onClick={() => navigate('home')} className={`w-full py-5 text-right border-b border-white/15 hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'home' ? 'text-[var(--nav-active)]' : ''}`}>Work</button>
             <button onClick={() => navigate('about')} className={`w-full py-5 text-right border-b border-white/15 hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'about' ? 'text-[var(--nav-active)]' : ''}`}>About</button>
             <button onClick={() => navigate('contact')} className={`w-full py-5 text-right hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'contact' ? 'text-[var(--nav-active)]' : ''}`}>Contact</button>
-            <button onClick={() => navigate('start')} className="w-full px-8 py-4 text-center rounded-[4px] transition-colors hover:bg-[var(--nav-cta-hover)] hover:text-white mt-1" style={{ backgroundColor: COLORS.navCtaBg, color: '#000000', '--nav-cta-hover': COLORS.navCtaHoverBg }}>Start Project</button>
+            <GradientCTA onClick={() => navigate('start')} className="w-full px-8 py-4 text-center mt-1" />
           </motion.div>
         )}
       </AnimatePresence>
