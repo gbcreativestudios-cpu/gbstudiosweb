@@ -3,7 +3,7 @@ import { motion, AnimatePresence, animate, useMotionValue, useScroll, useTransfo
 import {
   ArrowRight, ArrowUpRight, Play, X, Menu, Instagram,
   Twitter, Linkedin, CheckCircle2, ChevronLeft,
-  Sparkles, Star, Quote, Layers, ChevronRight
+  Star, Quote, Layers, ChevronRight
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import {
@@ -927,7 +927,7 @@ const TestimonialsMarquee = () => {
         <div className="overflow-hidden flex" style={FADE_MASK}>
           <motion.div animate={{ x: ["0%", "-50%"] }} transition={{ ease: "linear", duration: 40, repeat: Infinity }} className="flex gap-8 min-w-max">
             {items.map((t, i) => (
-              <div key={i} className="w-[400px] md:w-[500px] bg-black/25 backdrop-blur-xl p-10 rounded-[8px] flex flex-col justify-between flex-shrink-0 border border-white/20 text-white shadow-[0_8px_32px_rgba(0,0,0,0.15)]">
+              <div key={i} className="w-[400px] md:w-[500px] bg-[#0a0716]/85 backdrop-blur-2xl p-10 rounded-[8px] flex flex-col justify-between flex-shrink-0 border border-white/20 text-white shadow-[0_8px_32px_rgba(0,0,0,0.15)]">
                 <div>
                   <Quote size={40} className="text-white/30 mb-6" />
                   <p className="text-xl md:text-2xl font-medium leading-relaxed mb-8 text-white">"{t.text}"</p>
@@ -1912,8 +1912,6 @@ const App = () => {
           <div className="flex gap-6 mt-4 md:mt-0">
             <a href="#" className="hover:text-white transition-colors">Privacy Policy</a>
             <a href="#" className="hover:text-white transition-colors">Terms of Service</a>
-            {/* Real CMS — takes you to the live Decap CMS admin panel */}
-            <a href="/admin/" className="transition-colors hover:text-[var(--admin-hover)]" style={{ '--admin-hover': COLORS.footerAdminLinkHover }} title="Edit this site"><Sparkles size={14} /></a>
           </div>
         </div>
       </footer>
