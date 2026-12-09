@@ -321,7 +321,6 @@ collections:
             widget: "image"
             required: false
             hint: "Shown in the footer. Leave blank to keep the default 'GB STUDIOS' letter mark. Independent from the Nav Logo above — upload a different version (e.g. lighter, simplified) if you want."
-          - { label: "Footer Logo Size (height in px)", name: "footerLogoHeight", widget: "number", value_type: "int", min: 8, max: 120, default: 16, required: false, hint: "Independent from the nav logo. Default 16." }
           - label: "Favicon"
             name: "favicon"
             widget: "image"
@@ -338,7 +337,7 @@ collections:
             widget: "object"
             required: false
             fields:
-              - { label: "Background Type", name: "bg_type", widget: "select", options: ["color", "image"], default: "color", hint: "'color' keeps the blue background. 'image' uses the image below." }
+              - { label: "Background Type", name: "bg_type", widget: "select", options: ["color", "image"], default: "color", hint: "'color' keeps the plain background. 'image' uses the image below." }
               - { label: "Background Image", name: "bg_image", widget: "image", required: false }
           - label: "Hero Section"
             name: "hero"

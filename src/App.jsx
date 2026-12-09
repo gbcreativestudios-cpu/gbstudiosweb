@@ -182,6 +182,11 @@ const Logo = ({ variant = "nav" }) => {
   // for the nav and the footer. Default is 16px.
   const height = (variant === "footer" ? SITE.footerLogoHeight : SITE.navLogoHeight) || 16;
 
+  if (src && variant === "footer") {
+    // Footer logo spans the full content width (sized by the container, not a fixed height)
+    return <img src={src} alt="GB Studios" className="block w-full h-auto select-none" draggable={false} />;
+  }
+
   if (src) {
     return (
       <div className="flex items-center group cursor-pointer z-50 relative">
@@ -913,7 +918,7 @@ const TestimonialsMarquee = () => {
         : { backgroundColor: COLORS.testimonialsSectionBg }}
     >
       {useImage
-        ? <div className="absolute inset-0 bg-black/30" />
+        ? <div className="absolute inset-0 bg-black/10" />
         : <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 mix-blend-overlay"></div>}
       <div className="max-w-[1400px] mx-auto px-6 relative z-10 mb-16 flex justify-between items-end">
         <h2 className="text-sm font-bold uppercase tracking-widest text-white/90">Client Outcomes</h2>
@@ -922,7 +927,7 @@ const TestimonialsMarquee = () => {
         <div className="overflow-hidden flex" style={FADE_MASK}>
           <motion.div animate={{ x: ["0%", "-50%"] }} transition={{ ease: "linear", duration: 40, repeat: Infinity }} className="flex gap-8 min-w-max">
             {items.map((t, i) => (
-              <div key={i} className="w-[400px] md:w-[500px] bg-white/10 backdrop-blur-xl p-10 rounded-[8px] flex flex-col justify-between flex-shrink-0 border border-white/20 text-white shadow-[0_8px_32px_rgba(0,0,0,0.15)]">
+              <div key={i} className="w-[400px] md:w-[500px] bg-black/25 backdrop-blur-xl p-10 rounded-[8px] flex flex-col justify-between flex-shrink-0 border border-white/20 text-white shadow-[0_8px_32px_rgba(0,0,0,0.15)]">
                 <div>
                   <Quote size={40} className="text-white/30 mb-6" />
                   <p className="text-xl md:text-2xl font-medium leading-relaxed mb-8 text-white">"{t.text}"</p>
@@ -1875,15 +1880,16 @@ const App = () => {
         </AnimatePresence>
       </main>
 
-      <footer className="pt-32 pb-12 px-6 border-t border-white/10 relative z-10" style={{ backgroundColor: COLORS.footerBg }}>
-        <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row justify-between items-start gap-16 mb-24">
-          <div className="max-w-md">
-            <Logo variant="footer" />
-            <p className="text-white/50 mt-6 leading-relaxed">{SITE.footerBlurb}</p>
-          </div>
-          <div className="flex gap-16">
+      <footer className="pt-14 md:pt-20 pb-8 px-6 relative z-10" style={{ backgroundColor: COLORS.footerBg }}>
+        <div className="max-w-[1400px] mx-auto">
+          <Logo variant="footer" />
+        </div>
+
+        <div className="max-w-[1400px] mx-auto flex flex-row justify-between items-start gap-10 mt-10 md:mt-14 mb-16 md:mb-24">
+          <p className="text-white/50 text-xs md:text-sm leading-relaxed max-w-[11rem] md:max-w-sm">{SITE.footerBlurb}</p>
+          <div className="flex gap-8 md:gap-16 text-sm whitespace-nowrap">
             <div>
-              <h4 className="font-semibold mb-6">Studio</h4>
+              <h4 className="font-semibold mb-4 md:mb-6">Studio</h4>
               <ul className="space-y-3 text-white/60">
                 <li><button onClick={() => navigate('home')} className="hover:text-white transition-colors">Work</button></li>
                 <li><button onClick={() => navigate('about')} className="hover:text-white transition-colors">About</button></li>
@@ -1891,7 +1897,7 @@ const App = () => {
               </ul>
             </div>
             <div>
-              <h4 className="font-semibold mb-6">Social</h4>
+              <h4 className="font-semibold mb-4 md:mb-6">Social</h4>
               <ul className="space-y-3 text-white/60">
                 <li><a href="#" className="hover:text-white transition-colors">Instagram</a></li>
                 <li><a href="#" className="hover:text-white transition-colors">Twitter (X)</a></li>
@@ -1901,7 +1907,7 @@ const App = () => {
           </div>
         </div>
 
-        <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row justify-between items-center pt-8 border-t border-white/10 text-sm text-white/40">
+        <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row justify-between items-center pt-6 border-t border-white/10 text-xs md:text-sm text-white/40">
           <p>&copy; {new Date().getFullYear()} GB Studios. All rights reserved.</p>
           <div className="flex gap-6 mt-4 md:mt-0">
             <a href="#" className="hover:text-white transition-colors">Privacy Policy</a>

@@ -1,7 +1,7 @@
 {
   "footerBlurb": "Thoughtfully crafted. Purposefully designed.",
   "brandIdentityFormUrl": "https://forms.gle/WDDZQQJh3z2A4GvA9",
-  "footerLogo": "/uploads/white-500x.webp",
+  "footerLogo": "/uploads/gb-studios-logo-full.webp",
   "brands": [
     "/uploads/c-c-04.png",
     "/uploads/main-logo-white.png",
@@ -24,7 +24,7 @@
   "tickerLogoHeight": 40,
   "tickerSpeed": 5,
   "reviews": {
-    "bg_type": "color",
-    "bg_image": ""
+    "bg_type": "image",
+    "bg_image": "/uploads/reviews-gradient.webp"
   }
 }
