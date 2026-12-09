@@ -178,7 +178,9 @@ const SafeImage = ({ src, fallback = FALLBACK_IMAGE, ...props }) => {
 // independent: different image, and each has its own height class below
 // so you can size them separately.
 const Logo = ({ variant = "nav" }) => {
-  const src = variant === "footer" ? SITE.footerLogo : SITE.navLogo;
+  // The CMS can hand back a list when several files are picked; use the first.
+  const pick = (v) => (Array.isArray(v) ? v[0] : v);
+  const src = pick(variant === "footer" ? SITE.footerLogo : SITE.navLogo);
   // Heights come from the CMS (Site Settings > General & Hero), independently
   // for the nav and the footer. Default is 16px.
   const height = (variant === "footer" ? SITE.footerLogoHeight : SITE.navLogoHeight) || 16;
@@ -1808,7 +1810,7 @@ const App = () => {
       link.rel = 'icon';
       document.head.appendChild(link);
     }
-    link.href = SITE.favicon;
+    link.href = Array.isArray(SITE.favicon) ? SITE.favicon[0] : SITE.favicon;
   }, []);
 
   const navigate = (route, project = null, category = 'All') => {
