@@ -265,6 +265,14 @@ const GradientCTA = ({ onClick, className = '', children = 'Start Project' }) =>
   </button>
 );
 
+// Scroll parallax: returns a y offset (px) that moves from `from` to `to` while the
+// element scrolls through the screen. No movement for reduced-motion users.
+const useParallaxY = (ref, from, to, offset = ['start end', 'end start']) => {
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset });
+  return useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [from, to]);
+};
+
 // --- GLOBAL MEDIA HANDLER ---
 const UniversalMedia = ({ media, className, muted = true, loop = true, controls = false, autoPlayInView = true }) => {
   const ref = useRef(null);
@@ -908,13 +916,16 @@ const ProcessSection = () => {
 };
 
 const PushingBoundariesSection = () => {
+  const ref = useRef(null);
+  const hy = useParallaxY(ref, 40, -40);
+  const py = useParallaxY(ref, 12, -12);
   return (
-    <section className="py-32 px-6 relative overflow-hidden border-y border-white/5" style={{ backgroundColor: COLORS.boundariesSectionBg }}>
+    <section ref={ref} className="py-32 px-6 relative overflow-hidden border-y border-white/5" style={{ backgroundColor: COLORS.boundariesSectionBg }}>
       <div className="max-w-[1400px] mx-auto text-center flex flex-col items-center">
-        <h2 className="text-4xl md:text-6xl font-bold mb-8 tracking-tight max-w-3xl">Pushing visual boundaries.</h2>
-        <p className="text-lg text-white/70 leading-relaxed max-w-2xl font-light">
+        <motion.h2 style={{ y: hy }} className="text-4xl md:text-6xl font-bold mb-8 tracking-tight max-w-3xl">Pushing visual boundaries.</motion.h2>
+        <motion.p style={{ y: py }} className="text-lg text-white/70 leading-relaxed max-w-2xl font-light">
           GB Studios was founded on a simple principle: aesthetic excellence combined with strategic rigor. We are a collective of directors, designers, and technologists who believe that every brand deserves to move beautifully.
-        </p>
+        </motion.p>
       </div>
     </section>
   );
@@ -1263,6 +1274,8 @@ const ProjectDetailPage = ({ project, onBack, onSelectProject }) => {
 
   useEffect(() => { window.scrollTo(0, 0); try { window.__lenis?.scrollTo(0, { immediate: true }); } catch (e) {} }, [project?.id]);
 
+  const bannerRef = useRef(null);
+  const bannerY = useParallaxY(bannerRef, 0, 90, ['start start', 'end start']);
   if (!project) return null;
   const related = PROJECTS.filter((p) => p.id !== project.id && p.category === project.category).slice(0, 6);
 
@@ -1283,8 +1296,10 @@ const ProjectDetailPage = ({ project, onBack, onSelectProject }) => {
         document.body
       )}
       {/* Full-bleed banner that runs right up under the floating nav */}
-      <div className={`relative w-full overflow-hidden ${project.heroRatio === '16:9' ? 'md:aspect-video' : 'md:aspect-[21/9]'} aspect-[4/3] min-h-[320px]`}>
-        <ProjectMedia media={bannerMedia} alt={project.title} className="w-full h-full object-cover" />
+      <div ref={bannerRef} className={`relative w-full overflow-hidden ${project.heroRatio === '16:9' ? 'md:aspect-video' : 'md:aspect-[21/9]'} aspect-[4/3] min-h-[320px]`}>
+        <motion.div className="absolute inset-0" style={{ y: bannerY, scale: 1.18 }}>
+          <ProjectMedia media={bannerMedia} alt={project.title} className="w-full h-full object-cover" />
+        </motion.div>
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/25 to-transparent" />
         <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/60 to-transparent pointer-events-none" />
         {/* Project title sits on the banner, over the shadow */}
@@ -1437,15 +1452,17 @@ const AboutPage = ({ onNavigate }) => {
   useEffect(() => { window.scrollTo(0, 0); }, []);
   // Independent from the home hero: set in About Page > About Page Background
   const aboutMedia = resolveHeroMedia(ABOUT_CMS.heroMedia);
+  const aboutRef = useRef(null);
+  const aboutY = useParallaxY(aboutRef, 0, 80, ['start start', 'end start']);
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-h-screen" style={{ backgroundColor: COLORS.aboutPageBg }}>
-      <section className="relative overflow-hidden pt-40 pb-24 px-6 border-b border-white/5" style={{ backgroundColor: COLORS.aboutHeroSectionBg }}>
+      <section ref={aboutRef} className="relative overflow-hidden pt-40 pb-24 px-6 border-b border-white/5" style={{ backgroundColor: COLORS.aboutHeroSectionBg }}>
         {aboutMedia && (
           <>
-            <div className="absolute inset-0 z-0">
+            <motion.div className="absolute inset-0 z-0" style={{ y: aboutY, scale: 1.18 }}>
               <UniversalMedia media={aboutMedia} className="w-full h-full object-cover opacity-90" autoPlayInView={true} />
-            </div>
+            </motion.div>
             {/* Same soft fade-up as the home hero, plus a light overall dim for text readability */}
             <div className="absolute inset-0 z-10 pointer-events-none" style={{ background: `linear-gradient(to top, rgba(0,0,0,${HERO_DARKEN_BOTTOM}), rgba(0,0,0,0.2))` }} />
             <div className="absolute inset-0 z-10 pointer-events-none" style={{ background: `linear-gradient(to top, ${COLORS.aboutPageBg}, transparent 40%)` }} />
@@ -1796,6 +1813,32 @@ const App = () => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  // Curtain-reveal footer: the footer sits fixed behind the page and is uncovered as
+  // the page scrolls away. If the footer is taller than the screen it just scrolls normally.
+  const footerRef = useRef(null);
+  const [footerH, setFooterH] = useState(0);
+  const [vh, setVh] = useState(typeof window !== 'undefined' ? window.innerHeight : 800);
+  const reduceFooter = useReducedMotion();
+  useEffect(() => {
+    const el = footerRef.current;
+    if (!el) return;
+    const measure = () => { setFooterH(el.offsetHeight); setVh(window.innerHeight); };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener('resize', measure);
+    return () => { ro.disconnect(); window.removeEventListener('resize', measure); };
+  }, []);
+  const curtain = !reduceFooter && footerH > 0 && footerH <= vh;
+  // How far the footer has been uncovered (0 to 1): drives a small rise of the big logo
+  const { scrollY: pageScrollY } = useScroll();
+  const footerLogoY = useTransform(pageScrollY, (v) => {
+    if (!curtain) return 0;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const reveal = Math.min(1, Math.max(0, 1 - (max - v) / footerH));
+    return (1 - reveal) * 70;
+  });
+
   const [navHidden, setNavHidden] = useState(false);
   const lastY = useRef(0);
   useEffect(() => {
@@ -1872,7 +1915,7 @@ const App = () => {
         )}
       </AnimatePresence>
 
-      <main className="relative z-10">
+      <main className="relative z-10" style={{ backgroundColor: COLORS.pageBackground, marginBottom: curtain ? footerH : 0 }}>
         <AnimatePresence mode="wait">
           {currentRoute === 'home' && (
             <motion.div key="home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: -50 }} transition={{ duration: 0.5 }}>
@@ -1912,12 +1955,12 @@ const App = () => {
         </AnimatePresence>
       </main>
 
-      <footer className="pt-14 md:pt-20 pb-8 px-6 relative z-10" style={{ backgroundColor: COLORS.footerBg }}>
-        <div className="max-w-[1400px] mx-auto">
-          <Logo variant="footer" />
-        </div>
-
-        <div className="max-w-[1400px] mx-auto flex flex-row justify-between items-start gap-10 mt-10 md:mt-14 mb-16 md:mb-24">
+      <footer
+        ref={footerRef}
+        className={`${curtain ? 'fixed bottom-0 inset-x-0 z-0' : 'relative z-10'} pt-12 md:pt-16 pb-8 px-6`}
+        style={{ backgroundColor: COLORS.footerBg }}
+      >
+        <div className="max-w-[1400px] mx-auto flex flex-row justify-between items-start gap-10 pb-10 md:pb-14 border-b border-white/10">
           <p className="text-white/50 text-xs md:text-sm leading-relaxed max-w-[11rem] md:max-w-sm">{SITE.footerBlurb}</p>
           <div className="flex gap-8 md:gap-16 text-sm whitespace-nowrap">
             <div>
@@ -1938,6 +1981,10 @@ const App = () => {
             </div>
           </div>
         </div>
+
+        <motion.div className="max-w-[1400px] mx-auto py-10 md:py-14" style={{ y: footerLogoY }}>
+          <Logo variant="footer" />
+        </motion.div>
 
         <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row justify-between items-center pt-6 border-t border-white/10 text-xs md:text-sm text-white/40">
           <p>&copy; {new Date().getFullYear()} GB Studios. All rights reserved.</p>
