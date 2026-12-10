@@ -212,29 +212,44 @@ const Logo = ({ variant = "nav" }) => {
   );
 };
 
-const MagneticButton = ({ children, onClick, className = '', variant = 'primary', magnetic = true }) => {
+// Hover used on every action button: the fill slides up and out to reveal white,
+// the label slides up with it and turns black.
+const SWIPE_EASE = 'ease-[cubic-bezier(0.76,0,0.24,1)]';
+const SwipeFill = ({ fill }) => (
+  <span aria-hidden className={`absolute inset-0 transition-transform duration-500 ${SWIPE_EASE} group-hover:-translate-y-full`} style={{ background: fill }} />
+);
+const SwipeLabel = ({ children }) => (
+  <span className="relative block overflow-hidden whitespace-nowrap">
+    <span className={`block text-white transition-transform duration-500 ${SWIPE_EASE} group-hover:-translate-y-full`}>{children}</span>
+    <span aria-hidden className={`absolute inset-0 block translate-y-full text-black transition-transform duration-500 ${SWIPE_EASE} group-hover:translate-y-0`}>{children}</span>
+  </span>
+);
+const SwipeArrow = ({ className = 'w-[18px] h-[18px]' }) => (
+  <ArrowRight className={`relative shrink-0 text-white group-hover:text-black transition-colors duration-500 ${className}`} strokeWidth={1.75} />
+);
+
+const MagneticButton = ({ children, onClick, className = '', variant = 'primary', magnetic = true, arrow = false }) => {
   const buttonRef = useRef(null);
   const [position, setPosition] = useState({ x: 0, y: 0 });
 
   const handleMouseMove = (e) => {
+    if (!magnetic) return;
     const { clientX, clientY } = e;
     const { left, top, width, height } = buttonRef.current.getBoundingClientRect();
-    if (!magnetic) return;
     // Small, clamped pull so the button never drifts out of its frame
     const clamp = (v) => Math.max(-6, Math.min(6, v));
     setPosition({ x: clamp((clientX - (left + width / 2)) * 0.12), y: clamp((clientY - (top + height / 2)) * 0.12) });
   };
   const handleMouseLeave = () => setPosition({ x: 0, y: 0 });
 
-  const baseStyles = "relative inline-flex items-center justify-center px-8 py-4 rounded-[4px] font-medium tracking-wide overflow-hidden group transition-all duration-300";
+  const baseStyles = "relative inline-flex items-center rounded-[4px] font-medium tracking-wide overflow-hidden group transition-all duration-300";
+  const isPrimary = variant === 'primary';
   const variants = {
-    primary: `text-white hover:text-black`,
-    secondary: `border border-white/20 text-white hover:border-white bg-black/50 backdrop-blur-sm`,
-    gradient: `${THEME.gradient} text-white`
+    primary: 'bg-white px-8 py-4 justify-between gap-10',
+    // dark outlined button: simply turns white on hover
+    secondary: 'justify-center px-8 py-4 border border-white/20 text-white bg-black/50 backdrop-blur-sm hover:bg-white hover:text-black hover:border-white',
+    gradient: `justify-center px-8 py-4 ${THEME.gradient} text-white`
   };
-  const variantStyle = variant === 'primary'
-    ? { '--btn-bg': COLORS.primaryButtonBg, '--btn-hover-bg': COLORS.primaryButtonHoverBg }
-    : {};
 
   return (
     <motion.button
@@ -244,10 +259,17 @@ const MagneticButton = ({ children, onClick, className = '', variant = 'primary'
       onClick={onClick}
       animate={{ x: position.x, y: position.y }}
       transition={{ type: "spring", stiffness: 150, damping: 15, mass: 0.1 }}
-      className={`${baseStyles} ${variants[variant]} ${variant === 'primary' ? 'bg-[var(--btn-bg)] hover:bg-[var(--btn-hover-bg)]' : ''} ${className}`}
-      style={variantStyle}
+      className={`${baseStyles} ${variants[variant]} ${className}`}
     >
-      <span className="relative z-10 flex items-center gap-2">{children}</span>
+      {isPrimary ? (
+        <>
+          <SwipeFill fill={COLORS.primaryButtonBg} />
+          <SwipeLabel>{children}</SwipeLabel>
+          {arrow && <SwipeArrow />}
+        </>
+      ) : (
+        <span className="relative z-10 flex items-center gap-2">{children}</span>
+      )}
     </motion.button>
   );
 };
@@ -255,13 +277,11 @@ const MagneticButton = ({ children, onClick, className = '', variant = 'primary'
 // Start Project button: review-section gradient (no grain). On hover the colour
 // swipes up and out to reveal white, and the label slides up with it.
 const CTA_GRADIENT = 'linear-gradient(110deg, #ff5a1a 0%, #e0457a 34%, #8a3fc4 68%, #3a6bff 100%)';
-const GradientCTA = ({ onClick, className = '', children = 'Start Project' }) => (
-  <button onClick={onClick} className={`group relative overflow-hidden rounded-[4px] bg-white text-sm font-medium ${className}`}>
-    <span aria-hidden className="absolute inset-0 transition-transform duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] group-hover:-translate-y-full" style={{ background: CTA_GRADIENT }} />
-    <span className="relative block overflow-hidden">
-      <span className="block text-white transition-transform duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] group-hover:-translate-y-full">{children}</span>
-      <span aria-hidden className="absolute inset-0 block translate-y-full text-black transition-transform duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] group-hover:translate-y-0">{children}</span>
-    </span>
+const GradientCTA = ({ onClick, className = '', children = 'Start Project', arrow = true }) => (
+  <button onClick={onClick} className={`group relative overflow-hidden rounded-[4px] bg-white text-sm font-medium inline-flex items-center justify-between gap-8 ${className}`}>
+    <SwipeFill fill={CTA_GRADIENT} />
+    <SwipeLabel>{children}</SwipeLabel>
+    {arrow && <SwipeArrow className="w-4 h-4" />}
   </button>
 );
 
@@ -275,14 +295,7 @@ const useParallaxY = (ref, from, to, offset = ['start end', 'end start']) => {
 
 // Big call-to-action button: label left, arrow right. Fixed max width on desktop, full width on phones.
 const BigCTA = ({ children, onClick, className = '' }) => (
-  <button
-    onClick={onClick}
-    className={`group w-full md:max-w-[580px] mx-auto flex items-center justify-between h-16 md:h-[94px] px-6 md:px-8 rounded-[4px] text-2xl md:text-[40px] font-medium tracking-tight text-white transition-[filter] duration-300 hover:brightness-110 ${className}`}
-    style={{ backgroundColor: COLORS.navCtaHoverBg }}
-  >
-    <span>{children}</span>
-    <ArrowRight className="w-6 h-6 md:w-9 md:h-9 transition-transform duration-300 group-hover:translate-x-1.5" strokeWidth={1.5} />
-  </button>
+  <MagneticButton onClick={onClick} magnetic={false} arrow className={`w-full md:max-w-[580px] ${className}`}>{children}</MagneticButton>
 );
 
 // Gradient for the last section before the footer (About and Contact): black on top,
@@ -294,7 +307,7 @@ const ENDING_GRADIENT = [
 ].join(', ');
 
 // Gradient band that closes pages whose last section is plain black, so the black footer stands apart.
-const EndingBand = () => <div aria-hidden className="h-56 md:h-80" style={{ background: ENDING_GRADIENT }} />;
+const EndingBand = () => <div aria-hidden className="h-[429px] md:h-[640px]" style={{ background: ENDING_GRADIENT }} />;
 
 // --- GLOBAL MEDIA HANDLER ---
 const UniversalMedia = ({ media, className, muted = true, loop = true, controls = false, autoPlayInView = true }) => {
@@ -462,8 +475,8 @@ const Hero = ({ onNavigate }) => {
           </p>
 
           <div className={`flex flex-col sm:flex-row gap-4 ${SITE.hero.alignment.includes('right') ? 'justify-end' : SITE.hero.alignment.includes('center') ? 'justify-center' : 'justify-start'}`}>
-            <MagneticButton className="w-full sm:w-auto" onClick={() => document.getElementById('work').scrollIntoView({ behavior: 'smooth' })}>
-              View Projects <ArrowRight size={18} />
+            <MagneticButton arrow className="w-full sm:w-auto sm:min-w-[230px]" onClick={() => document.getElementById('work').scrollIntoView({ behavior: 'smooth' })}>
+              View Projects
             </MagneticButton>
             <MagneticButton variant="secondary" className="w-full sm:w-auto" onClick={() => onNavigate('start')}>
               Start A Project
@@ -1559,9 +1572,9 @@ const AboutPage = ({ onNavigate }) => {
       </section>
       )}
 
-      <section className="pt-40 pb-32 md:pt-56 md:pb-44 px-6 text-center">
+      <section className="pt-32 pb-32 md:pt-40 md:pb-64 px-6 text-center">
         <div className="max-w-5xl mx-auto">
-          <h2 className="text-[clamp(1.45rem,6.4vw,3.75rem)] whitespace-nowrap font-bold tracking-tight mb-10 md:mb-14">Ready to elevate your brand?</h2>
+          <h2 className="text-4xl md:text-6xl md:whitespace-nowrap font-bold tracking-tight mb-10 md:mb-14">Ready to elevate<br className="md:hidden" /> your brand?</h2>
           <BigCTA onClick={() => onNavigate('start')}>Start a project</BigCTA>
         </div>
       </section>
@@ -1920,7 +1933,7 @@ const App = () => {
         </div>
 
         <div className="hidden md:flex justify-end">
-          <GradientCTA onClick={() => navigate('start')} className="px-5 py-2" />
+          <GradientCTA onClick={() => navigate('start')} className="px-5 py-2 min-w-[150px]" />
         </div>
 
         <button className="md:hidden relative z-50" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
