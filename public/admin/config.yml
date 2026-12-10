@@ -326,6 +326,7 @@ collections:
             widget: "image"
             required: false
             hint: "Browser tab icon. Leave blank to keep the default. Square image recommended (SVG or PNG, at least 48x48px)."
+          - { label: "Show brand logo ticker", name: "showBrandTicker", widget: "boolean", default: true, required: false, hint: "Off = hides the moving brand logo strip under the home page hero." }
           - label: "Brand Ticker Logos"
             name: "brands"
             widget: "list"
@@ -357,7 +358,6 @@ collections:
               - { label: "Background Image (if type = image)", name: "media_image", widget: "image", required: false }
               - { label: "Upload background video file (if type = video)", name: "media_video_upload", widget: "file", required: false, media_library: { config: { max_file_size: 314572800 } } }
               - { label: "Or paste a background video URL", name: "media_video_url", widget: "string", required: false }
-              - { label: "Video Poster (frame shown while the video loads)", name: "media_poster", widget: "image", required: false, hint: "A still frame from your hero video. It shows instantly, even on a slow connection, before the video starts. Re-export one if you change the video." }
 
       - name: "about"
         label: "About Page"

@@ -3,7 +3,7 @@ import { motion, AnimatePresence, animate, useMotionValue, useScroll, useTransfo
 import {
   ArrowRight, ArrowUpRight, Play, X, Menu, Instagram,
   Twitter, Linkedin, CheckCircle2, ChevronLeft,
-  Star, Quote, Layers, ChevronRight
+  Star, Quote, Layers, ChevronRight, UserRound
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import {
@@ -438,7 +438,8 @@ const LightboxVideoPlayer = ({ video, onClose }) => {
 const Hero = ({ onNavigate }) => {
   const { scrollY } = useScroll();
   const y = useTransform(scrollY, [0, 1000], [0, 300]);
-  const heroMedia = resolveHeroMedia(SITE.hero);
+  // No still frame: only the video shows, and it appears as soon as the connection allows.
+  const heroMedia = { ...resolveHeroMedia(SITE.hero), poster: undefined };
 
   const getAlignmentClasses = (alignment) => {
     switch (alignment) {
@@ -485,15 +486,30 @@ const Hero = ({ onNavigate }) => {
           </p>
 
           <div className={`flex flex-col sm:flex-row gap-4 ${SITE.hero.alignment.includes('right') ? 'justify-end' : SITE.hero.alignment.includes('center') ? 'justify-center' : 'justify-start'}`}>
-            <MagneticButton arrow centerOnPhone className="w-full sm:w-auto sm:min-w-[230px]" onClick={() => document.getElementById('work').scrollIntoView({ behavior: 'smooth' })}>
+            <MagneticButton arrow centerOnPhone magnetic={false} className="w-full sm:w-auto sm:min-w-[230px]" onClick={() => document.getElementById('work').scrollIntoView({ behavior: 'smooth' })}>
               View Projects
             </MagneticButton>
-            <MagneticButton variant="secondary" className="w-full sm:w-auto" onClick={() => onNavigate('start')}>
+            <MagneticButton variant="secondary" magnetic={false} className="w-full sm:w-auto" onClick={() => onNavigate('start')}>
               Start A Project
             </MagneticButton>
           </div>
         </motion.div>
       </div>
+
+      {/* Scroll cue: mouse outline with a dot that slides down */}
+      <motion.button
+        type="button"
+        aria-label="Scroll down"
+        onClick={() => document.getElementById('work')?.scrollIntoView({ behavior: 'smooth' })}
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.2, duration: 0.8 }}
+        className="absolute z-20 bottom-6 md:bottom-8 left-1/2 -translate-x-1/2 hidden sm:flex w-[26px] h-[42px] rounded-full border-2 border-white/60 hover:border-white justify-center pt-2 transition-colors"
+      >
+        <motion.span
+          className="block w-[4px] h-[8px] rounded-full bg-white"
+          animate={{ y: [0, 12, 12], opacity: [1, 0, 0] }}
+          transition={{ duration: 1.8, times: [0, 0.7, 1], repeat: Infinity, ease: 'easeInOut' }}
+        />
+      </motion.button>
     </section>
   );
 };
@@ -564,7 +580,7 @@ const BrandTicker = () => {
   // 6 copies so each half is wide enough to fill the content area before looping
   const tickerItems = [...brands, ...brands, ...brands, ...brands, ...brands, ...brands];
 
-  if (brands.length === 0) return null;
+  if (brands.length === 0 || SITE.showBrandTicker === false) return null;
 
   // Size and speed come from the CMS. Speed 1-10 (higher = faster) -> seconds per loop.
   const logoHeight = SITE.tickerLogoHeight || 40;
@@ -975,7 +991,74 @@ const PushingBoundariesSection = () => {
 // Stand-in painted under the reviews image so the section never flashes a flat
 // colour while the (large) image downloads. Roughly matches the gradient's colours.
 const REVIEWS_PLACEHOLDER = 'radial-gradient(60% 70% at 12% 12%, #fb5519 0%, transparent 70%), radial-gradient(45% 55% at 92% 8%, #f3e9f6 0%, transparent 70%), radial-gradient(55% 60% at 8% 95%, #4290ff 0%, transparent 70%), radial-gradient(70% 70% at 90% 90%, #2b076c 0%, transparent 75%)';
+const ReviewAvatar = ({ t }) => t.image
+  ? <SafeImage src={t.image} alt={t.author} className="w-14 h-14 shrink-0 rounded-full object-cover border-2 border-white/30" />
+  : <div className="w-14 h-14 shrink-0 rounded-full border-2 border-white/30 bg-white/15 flex items-center justify-center"><UserRound size={26} className="text-white/80" strokeWidth={1.75} /></div>;
+
+const ReviewCard = ({ t, className = '' }) => (
+  <div className={`bg-black/20 backdrop-blur-[40px] backdrop-saturate-150 p-8 md:p-10 rounded-[8px] flex flex-col justify-between flex-shrink-0 border border-white/20 text-white shadow-[0_8px_32px_rgba(0,0,0,0.15)] ${className}`}>
+    <div>
+      <Quote size={40} className="text-white/30 mb-6" />
+      <p className="text-xl md:text-2xl font-medium leading-relaxed mb-8 text-white">"{t.text}"</p>
+    </div>
+    <div className="flex items-center gap-4">
+      <ReviewAvatar t={t} />
+      <div>
+        <div className="font-bold text-lg text-white">{t.author}</div>
+        <div className="text-white/70 text-sm">{t.role}</div>
+        <div className="flex gap-1 mt-1">{[...Array(t.stars || 5)].map((_, s) => <Star key={s} size={14} color={COLORS.reviewStar} fill={COLORS.reviewStar} />)}</div>
+      </div>
+    </div>
+  </div>
+);
+
+// Phone: one review at a time. It holds, then swipes to the next, and loops.
+// Visitors can also swipe it themselves; the dots show where they are.
+const REVIEW_HOLD_MS = 5000;
+const ReviewSlider = () => {
+  const [i, setI] = useState(0);
+  const n = TESTIMONIALS.length;
+  useEffect(() => {
+    if (n < 2) return;
+    const id = setTimeout(() => setI((v) => (v + 1) % n), REVIEW_HOLD_MS);
+    return () => clearTimeout(id);
+  }, [i, n]);
+  const go = (d) => setI((v) => (v + d + n) % n);
+  return (
+    <div>
+      {/* Every card sits in the same grid cell so the box is as tall as the longest review and never jumps */}
+      <div className="grid overflow-hidden">
+        {TESTIMONIALS.map((t, k) => (
+          <motion.div
+            key={k}
+            className="[grid-area:1/1] flex"
+            initial={false}
+            animate={{ x: k === i ? '0%' : k === (i - 1 + n) % n ? '-110%' : '110%', opacity: k === i ? 1 : 0 }}
+            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+            drag={k === i ? 'x' : false}
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.4}
+            onDragEnd={(_, info) => { if (info.offset.x < -50) go(1); else if (info.offset.x > 50) go(-1); }}
+            aria-hidden={k !== i}
+          >
+            <ReviewCard t={t} className="w-full" />
+          </motion.div>
+        ))}
+      </div>
+      {n > 1 && (
+        <div className="flex justify-center gap-2 mt-6">
+          {TESTIMONIALS.map((_, k) => (
+            <button key={k} aria-label={`Review ${k + 1}`} onClick={() => setI(k)}
+              className={`h-1.5 rounded-full transition-all duration-300 ${k === i ? 'w-6 bg-white' : 'w-1.5 bg-white/40'}`} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const TestimonialsMarquee = () => {
+  const phone = useIsPhone();
   if (!TESTIMONIALS.length) return null;
 
   // Repeat the list until one half of the track is wider than the content area,
@@ -998,7 +1081,7 @@ const TestimonialsMarquee = () => {
         ? <div className="absolute inset-0 bg-black/10" />
         : <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 mix-blend-overlay"></div>}
       <div className="max-w-[1400px] mx-auto px-6 relative z-30 mb-16 flex justify-between items-end">
-        <h2 className="text-sm font-bold uppercase tracking-widest text-white/90">Client Outcomes</h2>
+        <h2 className="text-4xl md:text-5xl font-bold tracking-tight text-white">What Our Clients Say</h2>
       </div>
       {useImage && (() => {
         const cw = 'min(100%, 1400px)', L = `calc((100% - ${cw}) / 2)`, R = `calc((100% + ${cw}) / 2)`, F = `calc(${cw} * 0.12)`;
@@ -1008,26 +1091,13 @@ const TestimonialsMarquee = () => {
           backgroundSize: 'cover', backgroundPosition: 'center', WebkitMaskImage: m, maskImage: m }} />;
       })()}
       <div className="max-w-[1400px] mx-auto px-6 relative z-10">
+        {phone ? <ReviewSlider /> : (
         <div className="overflow-hidden flex" style={useImage ? undefined : FADE_MASK}>
           <motion.div animate={{ x: ["0%", "-50%"] }} transition={{ ease: "linear", duration: 40, repeat: Infinity }} className="flex gap-8 min-w-max">
-            {items.map((t, i) => (
-              <div key={i} className="w-[400px] md:w-[500px] bg-black/20 backdrop-blur-[40px] backdrop-saturate-150 p-10 rounded-[8px] flex flex-col justify-between flex-shrink-0 border border-white/20 text-white shadow-[0_8px_32px_rgba(0,0,0,0.15)]">
-                <div>
-                  <Quote size={40} className="text-white/30 mb-6" />
-                  <p className="text-xl md:text-2xl font-medium leading-relaxed mb-8 text-white">"{t.text}"</p>
-                </div>
-                <div className="flex items-center gap-4">
-                  <SafeImage src={t.image} alt={t.author} className="w-14 h-14 rounded-full object-cover border-2 border-white/30" />
-                  <div>
-                    <div className="font-bold text-lg text-white">{t.author}</div>
-                    <div className="text-white/70 text-sm">{t.role}</div>
-                    <div className="flex gap-1 mt-1">{[...Array(t.stars)].map((_, s) => <Star key={s} size={14} color={COLORS.reviewStar} fill={COLORS.reviewStar} />)}</div>
-                  </div>
-                </div>
-              </div>
-            ))}
+            {items.map((t, i) => <ReviewCard key={i} t={t} className="w-[400px] md:w-[500px]" />)}
           </motion.div>
         </div>
+        )}
       </div>
     </section>
   );

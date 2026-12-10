@@ -7,6 +7,7 @@
   "footerLogo": "/uploads/gb-studios-logo.svg",
   "footerLogoHeight": 18,
   "favicon": "/uploads/fav2.webp",
+  "showBrandTicker": false,
   "brands": [
     "/uploads/c-c-04.png",
     "/uploads/main-logo-white.png",
@@ -25,7 +26,6 @@
     "media_image": "",
     "alignment": "bottom-left",
     "headline": "Creativity Without Limits",
-    "subheadline": "Ideas become extraordinary when they're free from convention. We create work that challenges expectations and earns attention.",
-    "media_poster": "/uploads/hero-poster.webp"
+    "subheadline": "Ideas become extraordinary when they're free from convention. We create work that challenges expectations and earns attention."
   }
 }
