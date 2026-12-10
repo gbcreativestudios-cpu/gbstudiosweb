@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, createContext, useContext } from 'react';
 import { motion, AnimatePresence, animate, useMotionValue, useScroll, useTransform, useInView, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight, ArrowUpRight, Play, X, Menu, Instagram,
@@ -755,18 +755,77 @@ const SlideViewer = ({ project, slides, onClose }) => {
   );
 };
 
+// --- PAGE ADDRESSES (URLs) ---
+// Every page has its own web address, so refresh keeps you on the same page,
+// the phone/browser back button works, and any page or project can be shared:
+//   /                          home
+//   /work                      all projects   (/work?category=event-visuals for a filter)
+//   /projects/<project-file>   a project (case study page, or its slides viewer)
+//   /about  /contact  /start-a-project
+// Netlify already sends every address to index.html (netlify.toml), and the
+// app reads the address to decide what to show.
+const slugify = (str) => String(str || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
+  .replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const ROUTE_PATHS = { home: '/', work: '/work', about: '/about', contact: '/contact', start: '/start-a-project' };
+const PATH_ROUTES = Object.fromEntries(Object.entries(ROUTE_PATHS).map(([r, p]) => [p, r]));
+const pathFor = (route, project = null, category = 'All') => {
+  if (route === 'project' && project) return `/projects/${project.slug}`;
+  if (route === 'work' && category && category !== 'All') return `/work?category=${slugify(category)}`;
+  return ROUTE_PATHS[route] || '/';
+};
+const categoryFromSlug = (slug) =>
+  ['Motion', ...CATEGORIES.map((c) => c.name)].find((c) => slugify(c) === slug) || 'All';
+// Reads the current address -> { route, project, category }. Unknown addresses show home.
+const parseLocation = () => {
+  if (typeof window === 'undefined') return { route: 'home', project: null, category: 'All' };
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  const m = path.match(/^\/projects\/([^/]+)$/);
+  if (m) {
+    const project = PROJECTS.find((p) => p.slug === decodeURIComponent(m[1]));
+    if (project) return { route: 'project', project, category: 'All' };
+  }
+  const route = PATH_ROUTES[path];
+  if (route === 'work') {
+    const cat = new URLSearchParams(window.location.search).get('category');
+    return { route, project: null, category: cat ? categoryFromSlug(cat) : 'All' };
+  }
+  return { route: route || 'home', project: null, category: 'All', unknown: !route };
+};
+const PAGE_TITLES = { home: 'GB Studios — Creative Studio', work: 'Work — GB Studios', about: 'About — GB Studios', contact: 'Contact — GB Studios', start: 'Start a Project — GB Studios' };
+
+// Lets any project card open a slides project from anywhere (home, work, related grids).
+const SlidesContext = createContext(null);
+
+// A real link (<a href>) for in-site pages: long-press / right-click to copy or
+// open in a new tab works, while a normal tap switches page without a reload.
+const PageLink = ({ href, onNavigate, children, ...rest }) => (
+  <a
+    href={href}
+    onClick={(e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      onNavigate();
+    }}
+    {...rest}
+  >{children}</a>
+);
+
 const ProjectCard = ({ project, onClick, showCategory = true, details = true }) => {
   const cardMedia = pickProjectMedia(project, 'cardMedia');
   const slides = getSlides(project);
   const asSlides = opensAsSlides(project);
-  const [viewerOpen, setViewerOpen] = useState(false);
+  const openSlides = useContext(SlidesContext);
   return (
-    <>
-    <motion.div
+    <motion.a
+      href={pathFor('project', project)}
       initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
       className="group cursor-pointer flex flex-col gap-2.5 md:gap-3"
-      onClick={() => (asSlides ? setViewerOpen(true) : onClick(project))}
+      onClick={(e) => {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        if (asSlides && openSlides) openSlides(project); else onClick(project);
+      }}
     >
       <div className="relative overflow-hidden rounded-none border border-white/5" style={{ aspectRatio: cardRatioOf(project), backgroundColor: COLORS.projectCardBg }}>
         <ProjectMedia media={cardMedia} alt={project.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
@@ -792,9 +851,7 @@ const ProjectCard = ({ project, onClick, showCategory = true, details = true }) 
         <p className="text-white/50 text-xs md:text-sm mt-0.5">{[project.client, project.year].filter(Boolean).join(' \u2014 ')}</p>
       </div>
       )}
-    </motion.div>
-    <AnimatePresence>{viewerOpen && <SlideViewer project={project} slides={slides} onClose={() => setViewerOpen(false)} />}</AnimatePresence>
-    </>
+    </motion.a>
   );
 };
 
@@ -865,6 +922,14 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
   const catLimit = limit && activeCategory !== 'All' ? Number(CATEGORIES.find(c => c.name === activeCategory)?.homeLimit) || 0 : 0;
   const filteredProjects = homeCurated ? matching.slice(0, cap) : catLimit > 0 ? matching.slice(0, catLimit) : matching;
   useEffect(() => { if (standalone) window.scrollTo(0, 0); }, []);
+  // On the All Work page, picking a filter updates the address (no new history entry)
+  useEffect(() => {
+    if (!standalone) return;
+    const path = pathFor('work', null, activeCategory);
+    // Only while the address is a /work one (a slides project open on top keeps its own address)
+    if (!window.location.pathname.startsWith('/work')) return;
+    if (window.location.pathname + window.location.search !== path) window.history.replaceState(window.history.state, '', path);
+  }, [standalone, activeCategory]);
 
   const renderMotionSubcategories = () => (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-24 w-full">
@@ -1972,9 +2037,15 @@ const ContactPage = ({ onBack }) => {
 // --- ROOT APP ---
 
 const App = () => {
-  const [currentRoute, setCurrentRoute] = useState('home');
-  const [selectedProject, setSelectedProject] = useState(null);
-  const [workCategory, setWorkCategory] = useState('All');
+  // The first screen comes from the address the visitor opened (see parseLocation).
+  const [initialLoc] = useState(parseLocation);
+  const initialSlides = initialLoc.route === 'project' && opensAsSlides(initialLoc.project);
+  const [currentRoute, setCurrentRoute] = useState(initialSlides ? 'work' : initialLoc.route);
+  const [selectedProject, setSelectedProject] = useState(initialSlides ? null : initialLoc.project);
+  const [workCategory, setWorkCategory] = useState(initialLoc.category);
+  // A slides project opens as a full-screen viewer on top of whatever page you're on,
+  // but still gets its own address (/projects/<name>).
+  const [slidesProject, setSlidesProject] = useState(initialSlides ? initialLoc.project : null);
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -2037,12 +2108,53 @@ const App = () => {
     link.href = Array.isArray(SITE.favicon) ? SITE.favicon[0] : SITE.favicon;
   }, []);
 
-  const navigate = (route, project = null, category = 'All') => {
+  const applyLocation = (route, project = null, category = 'All') => {
+    if (route === 'project' && project && opensAsSlides(project)) {
+      // Slides projects: open the viewer and keep the current page behind it
+      setSlidesProject(project);
+      setMobileMenuOpen(false);
+      return;
+    }
+    setSlidesProject(null);
     setSelectedProject(project);
     setWorkCategory(category);
     setCurrentRoute(route);
     setMobileMenuOpen(false);
   };
+  const navigate = (route, project = null, category = 'All') => {
+    const path = pathFor(route, project, category);
+    if (window.location.pathname + window.location.search !== path) window.history.pushState({ gb: true }, '', path);
+    applyLocation(route, project, category);
+  };
+  // Opened from a card -> closing goes back one step (so the X and the back button agree).
+  // Opened from a shared link -> nothing to go back to, so it just shows the page behind (All Work).
+  const slidesOpenedHere = useRef(false);
+  const openSlides = (project) => { slidesOpenedHere.current = true; navigate('project', project); };
+  const closeSlides = () => {
+    if (slidesOpenedHere.current) { slidesOpenedHere.current = false; window.history.back(); return; }
+    window.history.replaceState({ gb: true }, '', pathFor(currentRoute, selectedProject, workCategory));
+    setSlidesProject(null);
+  };
+
+  // Back / forward buttons: show whatever the address now says.
+  useEffect(() => {
+    if (initialLoc.unknown) window.history.replaceState({ gb: true }, '', '/');
+    else window.history.replaceState({ gb: true }, '', window.location.pathname + window.location.search);
+    const onPop = () => {
+      const l = parseLocation();
+      if (!(l.route === 'project' && opensAsSlides(l.project))) slidesOpenedHere.current = false;
+      applyLocation(l.route, l.project, l.category);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  // Browser tab title follows the page
+  useEffect(() => {
+    document.title = slidesProject ? `${slidesProject.title} — GB Studios`
+      : currentRoute === 'project' && selectedProject ? `${selectedProject.title} — GB Studios`
+      : PAGE_TITLES[currentRoute] || PAGE_TITLES.home;
+  }, [currentRoute, selectedProject, slidesProject]);
 
   // Nav logo: always back to the top of the home page, from anywhere on the site.
   // Already on home -> smooth scroll up. Elsewhere -> switch to home, then jump to
@@ -2059,18 +2171,19 @@ const App = () => {
   };
 
   return (
+    <SlidesContext.Provider value={openSlides}>
     <div className="min-h-screen text-white font-sans overflow-x-hidden" style={{ backgroundColor: COLORS.pageBackground }}>
       <style>{`::selection { background-color: ${COLORS.textSelectionBackground}; color: #fff; }`}</style>
       {/* Floating glass nav: a wide, softly translucent bar with slightly rounded
           corners. Desktop layout is logo | links (centred) | Start Project button. */}
       <nav className={`fixed top-3 md:top-5 left-0 right-0 z-50 flex justify-center px-4 md:px-12 pointer-events-none transition-transform duration-500 ease-[cubic-bezier(0.4,0,0.2,1)] ${navHidden && !mobileMenuOpen ? '-translate-y-[160%]' : 'translate-y-0'}`}>
       <div className={`pointer-events-auto w-full max-w-[1280px] flex justify-between items-center md:grid md:grid-cols-[1fr_auto_1fr] rounded-md border px-5 md:px-4 py-3 md:py-4 backdrop-blur-xl backdrop-saturate-150 transition-all duration-500 ${scrolled ? 'bg-black/30 border-white/10' : 'bg-black/15 border-white/10'}`}>
-        <div onClick={goHomeTop} className="cursor-pointer justify-self-start"><Logo variant="nav" /></div>
+        <PageLink href="/" onNavigate={goHomeTop} aria-label="GB Studios home" className="cursor-pointer justify-self-start"><Logo variant="nav" /></PageLink>
 
         <div className="hidden md:flex items-center gap-8 text-sm font-medium" style={{ '--nav-active': COLORS.navLinkActive }}>
-          <button onClick={() => navigate('home')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'home' ? 'text-[var(--nav-active)]' : ''}`}>Work</button>
-          <button onClick={() => navigate('about')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'about' ? 'text-[var(--nav-active)]' : ''}`}>About</button>
-          <button onClick={() => navigate('contact')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'contact' ? 'text-[var(--nav-active)]' : ''}`}>Contact</button>
+          <PageLink href="/" onNavigate={() => navigate('home')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'home' ? 'text-[var(--nav-active)]' : ''}`}>Work</PageLink>
+          <PageLink href="/about" onNavigate={() => navigate('about')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'about' ? 'text-[var(--nav-active)]' : ''}`}>About</PageLink>
+          <PageLink href="/contact" onNavigate={() => navigate('contact')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'contact' ? 'text-[var(--nav-active)]' : ''}`}>Contact</PageLink>
         </div>
 
         <div className="hidden md:flex justify-end">
@@ -2086,9 +2199,9 @@ const App = () => {
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="fixed inset-0 z-40 flex flex-col items-end text-right justify-start pt-24 gap-0 px-8 text-2xl font-semibold" style={{ backgroundColor: COLORS.navMobileMenuBg, '--nav-active': COLORS.navLinkActive }}>
-            <button onClick={() => navigate('home')} className={`w-full py-5 text-right border-b border-white/15 hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'home' ? 'text-[var(--nav-active)]' : ''}`}>Work</button>
-            <button onClick={() => navigate('about')} className={`w-full py-5 text-right border-b border-white/15 hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'about' ? 'text-[var(--nav-active)]' : ''}`}>About</button>
-            <button onClick={() => navigate('contact')} className={`w-full py-5 text-right hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'contact' ? 'text-[var(--nav-active)]' : ''}`}>Contact</button>
+            <PageLink href="/" onNavigate={() => navigate('home')} className={`block w-full py-5 text-right border-b border-white/15 hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'home' ? 'text-[var(--nav-active)]' : ''}`}>Work</PageLink>
+            <PageLink href="/about" onNavigate={() => navigate('about')} className={`block w-full py-5 text-right border-b border-white/15 hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'about' ? 'text-[var(--nav-active)]' : ''}`}>About</PageLink>
+            <PageLink href="/contact" onNavigate={() => navigate('contact')} className={`block w-full py-5 text-right hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'contact' ? 'text-[var(--nav-active)]' : ''}`}>Contact</PageLink>
             <GradientCTA onClick={() => navigate('start')} className="w-full px-8 py-4 text-center mt-1" />
           </motion.div>
         )}
@@ -2146,9 +2259,9 @@ const App = () => {
             <div>
               <h4 className="font-semibold mb-4 md:mb-6">Studio</h4>
               <ul className="space-y-3 text-white/60">
-                <li><button onClick={() => navigate('work')} className="hover:text-white transition-colors">Work</button></li>
-                <li><button onClick={() => navigate('about')} className="hover:text-white transition-colors">About</button></li>
-                <li><button onClick={() => navigate('contact')} className="hover:text-white transition-colors">Contact</button></li>
+                <li><PageLink href="/work" onNavigate={() => navigate('work')} className="hover:text-white transition-colors">Work</PageLink></li>
+                <li><PageLink href="/about" onNavigate={() => navigate('about')} className="hover:text-white transition-colors">About</PageLink></li>
+                <li><PageLink href="/contact" onNavigate={() => navigate('contact')} className="hover:text-white transition-colors">Contact</PageLink></li>
               </ul>
             </div>
             <div>
@@ -2174,7 +2287,11 @@ const App = () => {
           </div>
         </div>
       </footer>
+    <AnimatePresence>
+      {slidesProject && <SlideViewer key={slidesProject.slug} project={slidesProject} slides={getSlides(slidesProject)} onClose={closeSlides} />}
+    </AnimatePresence>
     </div>
+    </SlidesContext.Provider>
   );
 };
 

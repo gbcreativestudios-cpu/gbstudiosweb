@@ -17,8 +17,10 @@ export const ABOUT_CMS = unwrap(Object.values(aboutModule)[0]);
 
 // Home-page order: featured projects first, then newest year first.
 const yearOf = (p) => parseInt(p.year, 10) || 0;
-const sortedProjects = Object.values(projectModules)
-  .map(unwrap)
+// Each project's web address (/projects/<slug>) comes from its file name,
+// e.g. content/projects/no-bad-mind-party.json -> /projects/no-bad-mind-party
+const sortedProjects = Object.entries(projectModules)
+  .map(([path, mod]) => ({ slug: path.split('/').pop().replace(/\.json$/, ''), ...unwrap(mod) }))
   .map((p, i) => ({ id: p.id || `project-${i}`, ...p }))
   .sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || yearOf(b) - yearOf(a) || String(a.title).localeCompare(String(b.title)));
 
