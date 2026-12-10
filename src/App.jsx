@@ -3,7 +3,7 @@ import { motion, AnimatePresence, animate, useMotionValue, useScroll, useTransfo
 import {
   ArrowRight, ArrowUpRight, Play, X, Menu, Instagram,
   Twitter, Linkedin, CheckCircle2, ChevronLeft,
-  Star, Quote, Layers, ChevronRight, UserRound
+  Star, Quote, Layers, ChevronRight, UserRound, ChevronsDown
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import {
@@ -478,7 +478,7 @@ const Hero = ({ onNavigate }) => {
           transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
           className="max-w-4xl lg:max-w-none"
         >
-          <h1 className="text-5xl md:text-7xl lg:text-[5.25rem] lg:whitespace-nowrap font-bold tracking-tighter mb-4 leading-[1] text-white drop-shadow-xl">
+          <h1 className="text-5xl md:text-7xl lg:text-[4.5rem] lg:whitespace-nowrap font-bold tracking-tighter mb-4 leading-[1] text-white drop-shadow-xl">
             {SITE.hero.headline}
           </h1>
           <p className="text-xl md:text-2xl text-white/90 mb-10 font-light max-w-2xl drop-shadow-md">
@@ -496,19 +496,33 @@ const Hero = ({ onNavigate }) => {
         </motion.div>
       </div>
 
-      {/* Scroll cue: mouse outline with a dot that slides down */}
+      {/* Scroll cue (tablet/desktop): mouse outline with a dot that slides down */}
       <motion.button
         type="button"
         aria-label="Scroll down"
         onClick={() => document.getElementById('work')?.scrollIntoView({ behavior: 'smooth' })}
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.2, duration: 0.8 }}
-        className="absolute z-20 bottom-5 md:bottom-8 left-1/2 -translate-x-1/2 flex w-[26px] h-[42px] rounded-full border-2 border-white/60 hover:border-white justify-center pt-2 transition-colors"
+        className="absolute z-20 bottom-5 md:bottom-8 left-1/2 -translate-x-1/2 hidden sm:flex w-[26px] h-[42px] rounded-full border-2 border-white/60 hover:border-white justify-center pt-2 transition-colors"
       >
         <motion.span
           className="block w-[4px] h-[8px] rounded-full bg-white"
           animate={{ y: [0, 12, 12], opacity: [1, 0, 0] }}
           transition={{ duration: 1.8, times: [0, 0.7, 1], repeat: Infinity, ease: 'easeInOut' }}
         />
+      </motion.button>
+
+      {/* Scroll cue (phone): touch screens have no mouse, so a gently bouncing
+          double chevron, the usual "swipe up for more" hint on mobile */}
+      <motion.button
+        type="button"
+        aria-label="Scroll down"
+        onClick={() => document.getElementById('work')?.scrollIntoView({ behavior: 'smooth' })}
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.2, duration: 0.8 }}
+        className="absolute z-20 bottom-4 left-1/2 -translate-x-1/2 sm:hidden p-2 text-white/75"
+      >
+        <motion.span className="block" animate={{ y: [0, 7, 0] }} transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}>
+          <ChevronsDown size={30} strokeWidth={1.75} />
+        </motion.span>
       </motion.button>
     </section>
   );
