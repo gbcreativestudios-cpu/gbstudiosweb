@@ -476,9 +476,9 @@ const Hero = ({ onNavigate }) => {
         <motion.div
           initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          className="max-w-4xl"
+          className="max-w-4xl lg:max-w-none"
         >
-          <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold tracking-tighter mb-4 leading-[1] text-white drop-shadow-xl">
+          <h1 className="text-5xl md:text-7xl lg:text-[5.25rem] lg:whitespace-nowrap font-bold tracking-tighter mb-4 leading-[1] text-white drop-shadow-xl">
             {SITE.hero.headline}
           </h1>
           <p className="text-xl md:text-2xl text-white/90 mb-10 font-light max-w-2xl drop-shadow-md">
@@ -502,7 +502,7 @@ const Hero = ({ onNavigate }) => {
         aria-label="Scroll down"
         onClick={() => document.getElementById('work')?.scrollIntoView({ behavior: 'smooth' })}
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.2, duration: 0.8 }}
-        className="absolute z-20 bottom-6 md:bottom-8 left-1/2 -translate-x-1/2 hidden sm:flex w-[26px] h-[42px] rounded-full border-2 border-white/60 hover:border-white justify-center pt-2 transition-colors"
+        className="absolute z-20 bottom-5 md:bottom-8 left-1/2 -translate-x-1/2 flex w-[26px] h-[42px] rounded-full border-2 border-white/60 hover:border-white justify-center pt-2 transition-colors"
       >
         <motion.span
           className="block w-[4px] h-[8px] rounded-full bg-white"
@@ -991,12 +991,40 @@ const PushingBoundariesSection = () => {
 // Stand-in painted under the reviews image so the section never flashes a flat
 // colour while the (large) image downloads. Roughly matches the gradient's colours.
 const REVIEWS_PLACEHOLDER = 'radial-gradient(60% 70% at 12% 12%, #fb5519 0%, transparent 70%), radial-gradient(45% 55% at 92% 8%, #f3e9f6 0%, transparent 70%), radial-gradient(55% 60% at 8% 95%, #4290ff 0%, transparent 70%), radial-gradient(70% 70% at 90% 90%, #2b076c 0%, transparent 75%)';
+// --- SOCIAL LINKS (Site Settings > Social Links) ---
+// A link only becomes clickable once its handle/URL is filled in the CMS;
+// until then it still shows, but does nothing.
+const SOCIAL_LINKS = [
+  { key: 'instagram', label: 'Instagram', Icon: Instagram },
+  { key: 'twitter', label: 'Twitter (X)', Icon: Twitter },
+  { key: 'linkedin', label: 'LinkedIn', Icon: Linkedin },
+];
+const SOCIAL_BASE = { instagram: 'https://instagram.com/', twitter: 'https://x.com/', linkedin: 'https://linkedin.com/in/' };
+const socialUrl = (key) => {
+  const v = (SITE.socials?.[key] || '').trim();
+  if (!v) return '';
+  if (/^https?:\/\//i.test(v)) return v;
+  return SOCIAL_BASE[key] + v.replace(/^@/, '');
+};
+// WhatsApp: a local Nigerian number (0816...) becomes +234 816... for wa.me
+const whatsappUrl = () => {
+  let d = String(SITE.socials?.whatsapp || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.startsWith('0')) d = '234' + d.slice(1);
+  return `https://wa.me/${d}`;
+};
+const SocialLink = ({ href, children, ...rest }) => href
+  ? <a href={href} target="_blank" rel="noopener noreferrer" {...rest}>{children}</a>
+  : <span aria-disabled="true" {...rest} className={`${rest.className || ''} cursor-default pointer-events-none`}>{children}</span>;
+
 const ReviewAvatar = ({ t }) => t.image
   ? <SafeImage src={t.image} alt={t.author} className="w-14 h-14 shrink-0 rounded-full object-cover border-2 border-white/30" />
   : <div className="w-14 h-14 shrink-0 rounded-full border-2 border-white/30 bg-white/15 flex items-center justify-center"><UserRound size={26} className="text-white/80" strokeWidth={1.75} /></div>;
 
-const ReviewCard = ({ t, className = '' }) => (
-  <div className={`bg-black/20 backdrop-blur-[40px] backdrop-saturate-150 p-8 md:p-10 rounded-[8px] flex flex-col justify-between flex-shrink-0 border border-white/20 text-white shadow-[0_8px_32px_rgba(0,0,0,0.15)] ${className}`}>
+const REVIEW_GLASS = 'bg-black/20 backdrop-blur-[40px] backdrop-saturate-150 rounded-[8px] border border-white/20 text-white shadow-[0_8px_32px_rgba(0,0,0,0.15)]';
+
+const ReviewContent = ({ t }) => (
+  <>
     <div>
       <Quote size={40} className="text-white/30 mb-6" />
       <p className="text-xl md:text-2xl font-medium leading-relaxed mb-8 text-white">"{t.text}"</p>
@@ -1009,6 +1037,12 @@ const ReviewCard = ({ t, className = '' }) => (
         <div className="flex gap-1 mt-1">{[...Array(t.stars || 5)].map((_, s) => <Star key={s} size={14} color={COLORS.reviewStar} fill={COLORS.reviewStar} />)}</div>
       </div>
     </div>
+  </>
+);
+
+const ReviewCard = ({ t, className = '' }) => (
+  <div className={`${REVIEW_GLASS} p-8 md:p-10 flex flex-col justify-between flex-shrink-0 ${className}`}>
+    <ReviewContent t={t} />
   </div>
 );
 
@@ -1026,12 +1060,15 @@ const ReviewSlider = () => {
   const go = (d) => setI((v) => (v + d + n) % n);
   return (
     <div>
-      {/* Every card sits in the same grid cell so the box is as tall as the longest review and never jumps */}
-      <div className="grid overflow-hidden">
+      {/* The glass card stays put so its blur is always rendered (phones only
+          redraw a backdrop blur once a moving element settles). Only the review
+          inside slides. Every review shares one grid cell, so the card is as
+          tall as the longest review and never jumps. */}
+      <div className={`${REVIEW_GLASS} grid overflow-hidden`}>
         {TESTIMONIALS.map((t, k) => (
           <motion.div
             key={k}
-            className="[grid-area:1/1] flex"
+            className="[grid-area:1/1] p-8 flex flex-col justify-between"
             initial={false}
             animate={{ x: k === i ? '0%' : k === (i - 1 + n) % n ? '-110%' : '110%', opacity: k === i ? 1 : 0 }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
@@ -1041,7 +1078,7 @@ const ReviewSlider = () => {
             onDragEnd={(_, info) => { if (info.offset.x < -50) go(1); else if (info.offset.x > 50) go(-1); }}
             aria-hidden={k !== i}
           >
-            <ReviewCard t={t} className="w-full" />
+            <ReviewContent t={t} />
           </motion.div>
         ))}
       </div>
@@ -1605,15 +1642,14 @@ const AboutPage = ({ onNavigate }) => {
       )}
 
       <section className="py-32 px-6">
-        <div className="max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-12 gap-16 items-center">
+        <div className="max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-12 gap-16 items-center md:items-start">
           <div className="md:col-span-5 relative">
             <div className="aspect-[4/5] rounded-[8px] overflow-hidden border border-white/5">
               <SafeImage src={ABOUT_CMS.founder.image} alt={ABOUT_CMS.founder.name} className="w-full h-full object-cover" />
             </div>
           </div>
           <div className="md:col-span-7">
-            <h2 className="text-sm font-bold uppercase tracking-widest mb-4" style={{ color: COLORS.founderSectionLabel }}>The Founder</h2>
-            <h3 className="text-4xl md:text-6xl font-bold tracking-tight mb-4">{ABOUT_CMS.founder.name}</h3>
+            <h3 className="text-4xl md:text-6xl font-bold tracking-tight leading-none md:-mt-[0.1em] mb-4">{ABOUT_CMS.founder.name}</h3>
             <p className="text-white/50 text-lg uppercase tracking-widest mb-10">{ABOUT_CMS.founder.title}</p>
             <Quote size={40} className="text-white/10 mb-6" />
             <p className="text-xl md:text-3xl font-light leading-[1.6] md:leading-relaxed mb-8">"{ABOUT_CMS.founder.message}"</p>
@@ -1637,10 +1673,10 @@ const AboutPage = ({ onNavigate }) => {
                 <p className="text-sm uppercase tracking-widest font-medium mb-4" style={{ color: COLORS.teamRoleColor }}>{member.role}</p>
                 <p className="text-white/60 text-sm leading-relaxed mb-6">{member.bio}</p>
                 <div className="flex gap-4 opacity-50 group-hover:opacity-100 transition-opacity">
-                  {member.socials?.includes('instagram') && <a href="#" className="hover:text-[var(--team-social-hover)]"><Instagram size={18} /></a>}
-                  {member.socials?.includes('twitter') && <a href="#" className="hover:text-[var(--team-social-hover)]"><Twitter size={18} /></a>}
-                  {member.socials?.includes('linkedin') && <a href="#" className="hover:text-[var(--team-social-hover)]"><Linkedin size={18} /></a>}
-                  {member.socials?.includes('vimeo') && <a href="#" className="hover:text-[var(--team-social-hover)]"><Play size={18} /></a>}
+                  {member.socials?.includes('instagram') && <span><Instagram size={18} /></span>}
+                  {member.socials?.includes('twitter') && <span><Twitter size={18} /></span>}
+                  {member.socials?.includes('linkedin') && <span><Linkedin size={18} /></span>}
+                  {member.socials?.includes('vimeo') && <span><Play size={18} /></span>}
                 </div>
               </div>
             ))}
@@ -1649,9 +1685,9 @@ const AboutPage = ({ onNavigate }) => {
       </section>
       )}
 
-      <section className="pt-32 pb-32 md:pt-40 md:pb-64 px-6 text-center">
+      <section className="pt-16 pb-32 md:pt-20 md:pb-64 px-6 text-center">
         <div className="max-w-5xl mx-auto">
-          <h2 className="text-4xl md:text-6xl md:whitespace-nowrap font-bold tracking-tight mb-10 md:mb-14">Ready to elevate<br className="md:hidden" /> your brand?</h2>
+          <h2 className="text-4xl md:text-6xl md:whitespace-nowrap font-bold tracking-tight mb-7 md:mb-9">Ready to elevate<br className="md:hidden" /> your brand?</h2>
           <BigCTA onClick={() => onNavigate('start')}>Start a project</BigCTA>
         </div>
       </section>
@@ -1885,12 +1921,12 @@ const ContactPage = ({ onBack }) => {
           <div>
             <div className="text-sm font-medium text-white/40 uppercase tracking-widest mb-1">Social</div>
             <div className="flex gap-4 mt-2" style={{ '--contact-icon-hover': COLORS.contactSocialIconHoverBg }}>
-              <a href="#" className="w-10 h-10 rounded-full flex items-center justify-center transition-colors hover:bg-[var(--contact-icon-hover)]" style={{ backgroundColor: COLORS.contactSocialIconBg }}><Instagram size={18} /></a>
-              <a href="#" className="w-10 h-10 rounded-full flex items-center justify-center transition-colors hover:bg-[var(--contact-icon-hover)]" style={{ backgroundColor: COLORS.contactSocialIconBg }}><Twitter size={18} /></a>
-              <a href="#" className="w-10 h-10 rounded-full flex items-center justify-center transition-colors hover:bg-[var(--contact-icon-hover)]" style={{ backgroundColor: COLORS.contactSocialIconBg }}><Linkedin size={18} /></a>
+              {SOCIAL_LINKS.map(({ key, label, Icon }) => (
+                <SocialLink key={key} href={socialUrl(key)} aria-label={label} className="w-10 h-10 rounded-full flex items-center justify-center transition-colors hover:bg-[var(--contact-icon-hover)]" style={{ backgroundColor: COLORS.contactSocialIconBg }}><Icon size={18} /></SocialLink>
+              ))}
             </div>
           </div>
-          <div><MagneticButton variant="secondary" className="mt-4">Chat on WhatsApp</MagneticButton></div>
+          {whatsappUrl() && <div><MagneticButton variant="secondary" className="mt-4" onClick={() => window.open(whatsappUrl(), '_blank', 'noopener')}>Chat on WhatsApp</MagneticButton></div>}
         </div>
       </div>
 
@@ -2096,7 +2132,7 @@ const App = () => {
             <div>
               <h4 className="font-semibold mb-4 md:mb-6">Studio</h4>
               <ul className="space-y-3 text-white/60">
-                <li><button onClick={() => navigate('home')} className="hover:text-white transition-colors">Work</button></li>
+                <li><button onClick={() => navigate('work')} className="hover:text-white transition-colors">Work</button></li>
                 <li><button onClick={() => navigate('about')} className="hover:text-white transition-colors">About</button></li>
                 <li><button onClick={() => navigate('contact')} className="hover:text-white transition-colors">Contact</button></li>
               </ul>
@@ -2104,9 +2140,9 @@ const App = () => {
             <div>
               <h4 className="font-semibold mb-4 md:mb-6">Social</h4>
               <ul className="space-y-3 text-white/60">
-                <li><a href="#" className="hover:text-white transition-colors">Instagram</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Twitter (X)</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">LinkedIn</a></li>
+                {SOCIAL_LINKS.map(({ key, label }) => (
+                  <li key={key}><SocialLink href={socialUrl(key)} className="hover:text-white transition-colors">{label}</SocialLink></li>
+                ))}
               </ul>
             </div>
           </div>

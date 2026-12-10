@@ -1,5 +1,11 @@
 {
   "contactEmail": "gbcreativestudios@gmail.com",
+  "socials": {
+    "instagram": "gb.studios_",
+    "whatsapp": "08169804368",
+    "twitter": "",
+    "linkedin": ""
+  },
   "brandIdentityFormUrl": "https://forms.gle/WDDZQQJh3z2A4GvA9",
   "footerBlurb": "Thoughtfully crafted. Purposefully designed.",
   "navLogo": "/uploads/gb-studios-logo.svg",
