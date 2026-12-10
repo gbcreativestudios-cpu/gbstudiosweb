@@ -14,8 +14,6 @@
     <link rel="preload" as="image" href="/uploads/reviews-gradient.webp" fetchpriority="low" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
-    <!-- Netlify Identity (powers Decap CMS login via Git Gateway) -->
-    <script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
   </head>
   <body>
     <div id="root"></div>
@@ -48,17 +46,24 @@
     </form>
 
     <script>
-      // Redirect straight into the CMS after someone accepts an Identity
-      // invite or logs in, per Netlify's recommended Decap CMS setup.
-      if (window.netlifyIdentity) {
-        window.netlifyIdentity.on("init", (user) => {
-          if (!user) {
-            window.netlifyIdentity.on("login", () => {
-              document.location.href = "/admin/";
-            });
-          }
-        });
-      }
+      // Netlify Identity (Decap CMS login) is only needed when someone opens an
+      // Identity invite / recovery / login link on the main site. Loading it on
+      // every visit used to block the page from showing until identity.netlify.com
+      // answered, which left phones on slow networks staring at a blank screen.
+      // Now it loads in the background, and only for those links.
+      (function () {
+        if (!/(invite|recovery|confirmation|email_change)_token|access_token/.test(location.hash)) return;
+        var s = document.createElement('script');
+        s.src = 'https://identity.netlify.com/v1/netlify-identity-widget.js';
+        s.async = true;
+        s.onload = function () {
+          if (!window.netlifyIdentity) return;
+          window.netlifyIdentity.on('init', function (user) {
+            if (!user) window.netlifyIdentity.on('login', function () { document.location.href = '/admin/'; });
+          });
+        };
+        document.head.appendChild(s);
+      })();
     </script>
 
     <script type="module" src="/src/main.jsx"></script>

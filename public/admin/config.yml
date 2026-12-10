@@ -301,6 +301,16 @@ collections:
         file: "content/site.json"
         fields:
           - { label: "Contact Email", name: "contactEmail", widget: "string" }
+          - label: "Social Links"
+            name: "socials"
+            widget: "object"
+            collapsed: true
+            hint: "Leave a field empty and that link still shows on the site, but isn't clickable."
+            fields:
+              - { label: "Instagram handle or URL", name: "instagram", widget: "string", required: false, hint: "e.g. gb.studios_" }
+              - { label: "WhatsApp number", name: "whatsapp", widget: "string", required: false, hint: "e.g. 08169804368 (powers the Chat on WhatsApp button)" }
+              - { label: "Twitter (X) handle or URL", name: "twitter", widget: "string", required: false }
+              - { label: "LinkedIn URL", name: "linkedin", widget: "string", required: false }
           - label: "Brand Identity Intake Form URL"
             name: "brandIdentityFormUrl"
             widget: "string"
