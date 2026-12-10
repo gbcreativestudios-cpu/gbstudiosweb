@@ -168,12 +168,12 @@ const getThumbnail = (project) => {
 // resizes on the fly, so each spot downloads a copy close to the size it is
 // actually shown at. Pass `sizes` to opt an image in. Locally (vite dev/preview)
 // the CDN isn't there, and if it ever fails the original file is used instead.
-const IMG_WIDTHS = [320, 480, 640, 960, 1280, 1920];
+const IMG_WIDTHS = [320, 480, 640, 960, 1280, 1920, 2560];
 const canOptimize = (u) =>
   typeof u === 'string' && u.startsWith('/') && !u.startsWith('//') &&
   !/\.(gif|svg)(\?|$)/i.test(u) &&
   typeof window !== 'undefined' && !/^(localhost|127\.|0\.0\.0\.0)/.test(window.location.hostname);
-const cdnImage = (u, w) => `/.netlify/images?url=${encodeURIComponent(u)}&w=${w}&q=80`;
+const cdnImage = (u, w) => `/.netlify/images?url=${encodeURIComponent(u)}&w=${w}&q=90`;
 
 const SafeImage = ({ src, fallback = FALLBACK_IMAGE, sizes, ...props }) => {
   // 0 = resized CDN copy, 1 = original file, 2 = fallback placeholder
