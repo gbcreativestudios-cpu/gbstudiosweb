@@ -1994,6 +1994,20 @@ const App = () => {
     setMobileMenuOpen(false);
   };
 
+  // Nav logo: always back to the top of the home page, from anywhere on the site.
+  // Already on home -> smooth scroll up. Elsewhere -> switch to home, then jump to
+  // the top once the old page has faded out (see onExitComplete below).
+  const toTop = (smooth) => {
+    try { if (window.__lenis) { window.__lenis.scrollTo(0, smooth ? { duration: 1.2 } : { immediate: true }); return; } } catch (e) {}
+    window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
+  };
+  const pendingTop = useRef(false);
+  const goHomeTop = () => {
+    if (currentRoute === 'home') { setMobileMenuOpen(false); toTop(true); return; }
+    pendingTop.current = true;
+    navigate('home');
+  };
+
   return (
     <div className="min-h-screen text-white font-sans overflow-x-hidden" style={{ backgroundColor: COLORS.pageBackground }}>
       <style>{`::selection { background-color: ${COLORS.textSelectionBackground}; color: #fff; }`}</style>
@@ -2001,7 +2015,7 @@ const App = () => {
           corners. Desktop layout is logo | links (centred) | Start Project button. */}
       <nav className={`fixed top-3 md:top-5 left-0 right-0 z-50 flex justify-center px-4 md:px-12 pointer-events-none transition-transform duration-500 ease-[cubic-bezier(0.4,0,0.2,1)] ${navHidden && !mobileMenuOpen ? '-translate-y-[160%]' : 'translate-y-0'}`}>
       <div className={`pointer-events-auto w-full max-w-[1280px] flex justify-between items-center md:grid md:grid-cols-[1fr_auto_1fr] rounded-md border px-5 md:px-4 py-3 md:py-4 backdrop-blur-xl backdrop-saturate-150 transition-all duration-500 ${scrolled ? 'bg-black/30 border-white/10' : 'bg-black/15 border-white/10'}`}>
-        <div onClick={() => navigate('home')} className="cursor-pointer justify-self-start"><Logo variant="nav" /></div>
+        <div onClick={goHomeTop} className="cursor-pointer justify-self-start"><Logo variant="nav" /></div>
 
         <div className="hidden md:flex items-center gap-8 text-sm font-medium" style={{ '--nav-active': COLORS.navLinkActive }}>
           <button onClick={() => navigate('home')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'home' ? 'text-[var(--nav-active)]' : ''}`}>Work</button>
@@ -2031,7 +2045,7 @@ const App = () => {
       </AnimatePresence>
 
       <main className="relative z-10" style={{ backgroundColor: COLORS.pageBackground, marginBottom: curtain ? footerH : 0 }}>
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" onExitComplete={() => { if (pendingTop.current) { pendingTop.current = false; toTop(false); } }}>
           {currentRoute === 'home' && (
             <motion.div key="home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: -50 }} transition={{ duration: 0.5 }}>
               <Hero onNavigate={navigate} />
