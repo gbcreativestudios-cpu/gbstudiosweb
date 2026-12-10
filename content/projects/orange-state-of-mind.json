@@ -32,5 +32,6 @@
     "/uploads/osom-2-.webp",
     "/uploads/osom-1-.webp"
   ],
-  "showOnHome": true
+  "showOnHome": true,
+  "homePosition": 9
 }

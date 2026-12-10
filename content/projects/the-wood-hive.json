@@ -121,5 +121,6 @@
       }
     ]
   },
-  "showOnHome": true
+  "showOnHome": true,
+  "homePosition": 8
 }

@@ -228,7 +228,7 @@ const SwipeArrow = ({ className = 'w-[18px] h-[18px]' }) => (
   <ArrowRight className={`relative shrink-0 text-white group-hover:text-black transition-colors duration-500 ${className}`} strokeWidth={1.75} />
 );
 
-const MagneticButton = ({ children, onClick, className = '', variant = 'primary', magnetic = true, arrow = false }) => {
+const MagneticButton = ({ children, onClick, className = '', variant = 'primary', magnetic = true, arrow = false, centerOnPhone = false }) => {
   const buttonRef = useRef(null);
   const [position, setPosition] = useState({ x: 0, y: 0 });
 
@@ -245,7 +245,7 @@ const MagneticButton = ({ children, onClick, className = '', variant = 'primary'
   const baseStyles = "relative inline-flex items-center rounded-[4px] font-medium tracking-wide overflow-hidden group transition-all duration-300";
   const isPrimary = variant === 'primary';
   const variants = {
-    primary: 'bg-white px-8 py-4 justify-between gap-10',
+    primary: `bg-white px-8 py-4 ${centerOnPhone ? 'justify-center gap-3 sm:justify-between sm:gap-10' : 'justify-between gap-10'}`,
     // dark outlined button: simply turns white on hover
     secondary: 'justify-center px-8 py-4 border border-white/20 text-white bg-black/50 backdrop-blur-sm hover:bg-white hover:text-black hover:border-white',
     gradient: `justify-center px-8 py-4 ${THEME.gradient} text-white`
@@ -306,8 +306,18 @@ const ENDING_GRADIENT = [
   'linear-gradient(to bottom, #000000 0%, #000000 30%, #120f2c 72%, #231f66 100%)',
 ].join(', ');
 
+// Eased colour stops so the blue and purple melt into the black instead of sitting in a low strip.
+const easeRadial = (at, [r, g, b]) =>
+  `radial-gradient(95% 80% at ${at}, rgba(${r},${g},${b},1) 0%, rgba(${r},${g},${b},0.78) 14%, rgba(${r},${g},${b},0.5) 32%, rgba(${r},${g},${b},0.26) 50%, rgba(${r},${g},${b},0.1) 68%, rgba(${r},${g},${b},0.02) 86%, rgba(${r},${g},${b},0) 100%)`;
+const ENDING_GRADIENT_SOFT = [
+  easeRadial('0% 100%', [52, 120, 232]),
+  easeRadial('100% 100%', [90, 26, 138]),
+  'linear-gradient(to bottom, #000000 0%, #000000 10%, #05040c 30%, #0b0a22 58%, #15133f 82%, #1d1b58 100%)',
+].join(', ');
+
+
 // Gradient band that closes pages whose last section is plain black, so the black footer stands apart.
-const EndingBand = () => <div aria-hidden className="h-[429px] md:h-[640px]" style={{ background: ENDING_GRADIENT }} />;
+const EndingBand = () => <div aria-hidden className="h-[429px] md:h-[640px]" style={{ background: ENDING_GRADIENT_SOFT }} />;
 
 // --- GLOBAL MEDIA HANDLER ---
 const UniversalMedia = ({ media, className, muted = true, loop = true, controls = false, autoPlayInView = true }) => {
@@ -475,7 +485,7 @@ const Hero = ({ onNavigate }) => {
           </p>
 
           <div className={`flex flex-col sm:flex-row gap-4 ${SITE.hero.alignment.includes('right') ? 'justify-end' : SITE.hero.alignment.includes('center') ? 'justify-center' : 'justify-start'}`}>
-            <MagneticButton arrow className="w-full sm:w-auto sm:min-w-[230px]" onClick={() => document.getElementById('work').scrollIntoView({ behavior: 'smooth' })}>
+            <MagneticButton arrow centerOnPhone className="w-full sm:w-auto sm:min-w-[230px]" onClick={() => document.getElementById('work').scrollIntoView({ behavior: 'smooth' })}>
               View Projects
             </MagneticButton>
             <MagneticButton variant="secondary" className="w-full sm:w-auto" onClick={() => onNavigate('start')}>
@@ -950,16 +960,13 @@ const ProcessSection = () => {
 };
 
 const PushingBoundariesSection = () => {
-  const ref = useRef(null);
-  const hy = useParallaxY(ref, 40, -40);
-  const py = useParallaxY(ref, 12, -12);
   return (
-    <section ref={ref} className="py-32 px-6 relative overflow-hidden border-y border-white/5" style={{ backgroundColor: COLORS.boundariesSectionBg }}>
+    <section className="py-32 px-6 relative overflow-hidden border-y border-white/5" style={{ backgroundColor: COLORS.boundariesSectionBg }}>
       <div className="max-w-[1400px] mx-auto text-center flex flex-col items-center">
-        <motion.h2 style={{ y: hy }} className="text-4xl md:text-6xl font-bold mb-8 tracking-tight max-w-3xl">Pushing visual boundaries.</motion.h2>
-        <motion.p style={{ y: py }} className="text-lg text-white/70 leading-relaxed max-w-2xl font-light">
+        <h2 className="text-4xl md:text-6xl font-bold mb-8 tracking-tight max-w-3xl">Pushing visual boundaries.</h2>
+        <p className="text-lg text-white/70 leading-relaxed max-w-2xl font-light">
           GB Studios was founded on a simple principle: aesthetic excellence combined with strategic rigor. We are a collective of directors, designers, and technologists who believe that every brand deserves to move beautifully.
-        </motion.p>
+        </p>
       </div>
     </section>
   );
@@ -1545,7 +1552,7 @@ const AboutPage = ({ onNavigate }) => {
         </div>
       </section>
 
-      <div style={{ background: ENDING_GRADIENT }}>
+      <div style={{ background: ENDING_GRADIENT_SOFT }}>
       {ABOUT_CMS.showCollective !== false && TEAM.length > 0 && (
       <section className="py-32 px-6">
         <div className="max-w-[1400px] mx-auto">
