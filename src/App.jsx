@@ -293,6 +293,9 @@ const ENDING_GRADIENT = [
   'linear-gradient(to bottom, #000000 0%, #000000 30%, #120f2c 72%, #231f66 100%)',
 ].join(', ');
 
+// Gradient band that closes pages whose last section is plain black, so the black footer stands apart.
+const EndingBand = () => <div aria-hidden className="h-56 md:h-80" style={{ background: ENDING_GRADIENT }} />;
+
 // --- GLOBAL MEDIA HANDLER ---
 const UniversalMedia = ({ media, className, muted = true, loop = true, controls = false, autoPlayInView = true }) => {
   const ref = useRef(null);
@@ -1817,7 +1820,7 @@ const ContactPage = ({ onBack }) => {
             <div><label className="block text-sm font-medium text-white/70 mb-2">Email</label><input required name="email" type="email" className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors" /></div>
             <div><label className="block text-sm font-medium text-white/70 mb-2">Subject</label><input required name="subject" type="text" className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors" /></div>
             <div><label className="block text-sm font-medium text-white/70 mb-2">Message</label><textarea required name="message" rows={4} className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors"></textarea></div>
-            <button type="submit" className="w-full py-4 text-black font-bold rounded-[4px] transition-colors hover:bg-[var(--send-hover)] hover:text-white" style={{ backgroundColor: '#ffffff', '--send-hover': COLORS.contactSendButtonHoverBg }}>Send Message</button>
+            <button type="submit" className="w-full py-4 text-black font-bold rounded-[4px] transition-colors bg-white hover:bg-[var(--send-hover)] hover:text-white" style={{ '--send-hover': COLORS.contactSendButtonHoverBg }}>Send Message</button>
           </form>
         )}
       </div>
@@ -1975,6 +1978,7 @@ const App = () => {
             </motion.div>
           )}
         </AnimatePresence>
+        {['work', 'project', 'start'].includes(currentRoute) && <EndingBand />}
       </main>
 
       <footer
