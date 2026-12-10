@@ -160,14 +160,35 @@ const getThumbnail = (project) => {
 
 // Drop-in replacement for <img> that swaps to a fallback if the CMS-supplied
 // URL is missing or fails to load, instead of showing a broken image icon.
-const SafeImage = ({ src, fallback = FALLBACK_IMAGE, ...props }) => {
-  const [current, setCurrent] = useState(src || fallback);
-  useEffect(() => { setCurrent(src || fallback); }, [src, fallback]);
+// --- RESPONSIVE IMAGES (Netlify Image CDN) ---
+// Site images are uploaded at full poster size (up to 2160x2700). Shown as-is,
+// every one costs 13-23MB of phone memory once decoded, and the All Work page
+// shows ~19 at once (~270MB). Phone browsers give up at that point and the page
+// paints black, and stays broken for the next pages too. Netlify's Image CDN
+// resizes on the fly, so each spot downloads a copy close to the size it is
+// actually shown at. Pass `sizes` to opt an image in. Locally (vite dev/preview)
+// the CDN isn't there, and if it ever fails the original file is used instead.
+const IMG_WIDTHS = [320, 480, 640, 960, 1280, 1920];
+const canOptimize = (u) =>
+  typeof u === 'string' && u.startsWith('/') && !u.startsWith('//') &&
+  !/\.(gif|svg)(\?|$)/i.test(u) &&
+  typeof window !== 'undefined' && !/^(localhost|127\.|0\.0\.0\.0)/.test(window.location.hostname);
+const cdnImage = (u, w) => `/.netlify/images?url=${encodeURIComponent(u)}&w=${w}&q=80`;
+
+const SafeImage = ({ src, fallback = FALLBACK_IMAGE, sizes, ...props }) => {
+  // 0 = resized CDN copy, 1 = original file, 2 = fallback placeholder
+  const [stage, setStage] = useState(0);
+  useEffect(() => { setStage(0); }, [src]);
+  const optimized = !!sizes && stage === 0 && canOptimize(src);
+  const current = !src || stage === 2 ? fallback : src;
   return (
     <img
+      decoding="async"
       {...props}
-      src={current}
-      onError={() => { if (current !== fallback) setCurrent(fallback); }}
+      src={optimized ? cdnImage(src, 960) : current}
+      srcSet={optimized ? IMG_WIDTHS.map((w) => `${cdnImage(src, w)} ${w}w`).join(', ') : undefined}
+      sizes={optimized ? sizes : undefined}
+      onError={() => setStage((st) => (st >= 2 ? st : optimized ? 1 : 2))}
     />
   );
 };
@@ -394,15 +415,16 @@ const UniversalMedia = ({ media, className, muted = true, loop = true, controls 
     );
   }
 
-  return <SafeImage src={media.url} alt={media.title || "Media"} className={className} loading="lazy" />;
+  return <SafeImage src={media.url} alt={media.title || "Media"} className={className} loading="lazy" sizes="(max-width: 767px) 100vw, 1400px" />;
 };
 
 // Card thumbnail / page banner: image, GIF or video, chosen per project in the CMS.
 const pickProjectMedia = (project, slot) =>
   resolveProjectMedia(project, slot) || { url: getThumbnail(project), type: 'image' };
 
-const ProjectMedia = ({ media, alt, className }) => {
-  if (media.type === 'image') return <SafeImage src={media.url} alt={alt} className={className} loading="lazy" />;
+// Default `sizes` fits the project grid (2 columns on phone, up to 3 on desktop).
+const ProjectMedia = ({ media, alt, className, sizes = '(max-width: 767px) 50vw, 34vw' }) => {
+  if (media.type === 'image') return <SafeImage src={media.url} alt={alt} className={className} loading="lazy" sizes={sizes} />;
   return <UniversalMedia media={media} className={`${className} pointer-events-none`} muted loop controls={false} />;
 };
 
@@ -581,7 +603,7 @@ const MarqueeRow = ({ items, duration = 130, reverse = false }) => {
       <div ref={trackRef} className={`marquee-track ${reverse ? 'marquee-reverse' : ''}`} style={{ '--marquee-duration': `${d || duration}s` }}>
         {copies.map((img, i) => (
           <div key={i} className="w-[190px] md:w-[320px] aspect-[1080/1350] mr-2 overflow-hidden flex-shrink-0">
-            <SafeImage src={img} className="w-full h-full object-cover" alt="Project snapshot" decoding="async" />
+            <SafeImage src={img} className="w-full h-full object-cover" alt="Project snapshot" sizes="(max-width: 767px) 190px, 320px" />
           </div>
         ))}
       </div>
@@ -643,7 +665,7 @@ const SlideItem = ({ slide, i, x, w, active, title }) => {
   return (
     <motion.div className="shrink-0 h-full flex items-center justify-center px-4 md:px-24 py-4" style={{ width: w || '100%', opacity, scale }}>
       {slide.type === 'image' ? (
-        <img src={slide.url} alt={`${title} ${i + 1}`} draggable={false} onClick={(e) => e.stopPropagation()} className="max-w-full max-h-full object-contain select-none rounded-[4px]" />
+        <SafeImage src={slide.url} sizes="100vw" alt={`${title} ${i + 1}`} draggable={false} onClick={(e) => e.stopPropagation()} className="max-w-full max-h-full object-contain select-none rounded-[4px]" />
       ) : slide.type === 'video' ? (
         <video ref={videoRef} src={slide.url} onClick={(e) => e.stopPropagation()} className="max-w-full max-h-full rounded-[4px]" controls muted loop playsInline preload="metadata" />
       ) : (
@@ -830,9 +852,9 @@ const ProjectCard = ({ project, onClick, showCategory = true, details = true }) 
       <div className="relative overflow-hidden rounded-none border border-white/5" style={{ aspectRatio: cardRatioOf(project), backgroundColor: COLORS.projectCardBg }}>
         <ProjectMedia media={cardMedia} alt={project.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity duration-500" />
-        {showCategory && <div className="absolute top-1.5 left-1.5 md:top-3 md:left-3 px-1.5 py-[5px] bg-black/55 backdrop-blur-md rounded-[2px] text-[9px] leading-none font-medium border border-white/10 uppercase tracking-normal text-white">{project.category}</div>}
+        {showCategory && <div className="absolute top-1.5 left-1.5 md:top-3 md:left-3 px-1.5 py-[5px] bg-black/70 rounded-[2px] text-[9px] leading-none font-medium border border-white/10 uppercase tracking-normal text-white">{project.category}</div>}
         {asSlides && slides.length > 1 && (
-          <div className="absolute top-1.5 right-1.5 md:top-3 md:right-3 px-1.5 py-[5px] bg-black/55 backdrop-blur-md rounded-[2px] text-[9px] leading-none font-medium border border-white/10 text-white flex items-center gap-1" title="Swipe through"><Layers size={9} />{slides.length}</div>
+          <div className="absolute top-1.5 right-1.5 md:top-3 md:right-3 px-1.5 py-[5px] bg-black/70 rounded-[2px] text-[9px] leading-none font-medium border border-white/10 text-white flex items-center gap-1" title="Swipe through"><Layers size={9} />{slides.length}</div>
         )}
         {!details && (
           <div className="hidden md:block absolute inset-x-0 bottom-0 px-4 pb-4 pt-20 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none bg-gradient-to-t from-black/70 via-black/30 to-transparent">
@@ -1097,7 +1119,7 @@ const SocialLink = ({ href, children, ...rest }) => href
   : <span aria-disabled="true" {...rest} className={`${rest.className || ''} cursor-default pointer-events-none`}>{children}</span>;
 
 const ReviewAvatar = ({ t }) => t.image
-  ? <SafeImage src={t.image} alt={t.author} className="w-14 h-14 shrink-0 rounded-full object-cover border-2 border-white/30" />
+  ? <SafeImage src={t.image} alt={t.author} sizes="56px" className="w-14 h-14 shrink-0 rounded-full object-cover border-2 border-white/30" />
   : <div className="w-14 h-14 shrink-0 rounded-full border-2 border-white/30 bg-white/15 flex items-center justify-center"><UserRound size={26} className="text-white/80" strokeWidth={1.75} /></div>;
 
 const REVIEW_GLASS = 'bg-black/20 backdrop-blur-[40px] backdrop-saturate-150 rounded-[8px] border border-white/20 text-white shadow-[0_8px_32px_rgba(0,0,0,0.15)]';
@@ -1251,7 +1273,7 @@ const DriftImage = ({ src, alt = '', drift = true, className = '', ratio }) => {
   return (
     <div ref={ref} className={`overflow-hidden ${className}`} style={ratio ? { aspectRatio: ratio } : undefined}>
       <motion.div style={animate ? { scale, y } : undefined} className={ratio ? 'w-full h-full' : ''}>
-        <SafeImage src={src} alt={alt} loading="lazy" className={ratio ? 'w-full h-full object-cover block' : 'w-full h-auto block'} />
+        <SafeImage src={src} alt={alt} loading="lazy" sizes="(max-width: 767px) 100vw, 1400px" className={ratio ? 'w-full h-full object-cover block' : 'w-full h-auto block'} />
       </motion.div>
     </div>
   );
@@ -1343,15 +1365,15 @@ const BlockRenderer = ({ block }) => {
     case 'two-column-image':
       return (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <div className="aspect-[4/5] rounded-[4px] overflow-hidden border border-white/5"><SafeImage src={block.img1} className="w-full h-full object-cover" loading="lazy" /></div>
-          <div className="aspect-[4/5] rounded-[4px] overflow-hidden border border-white/5"><SafeImage src={block.img2} className="w-full h-full object-cover" loading="lazy" /></div>
+          <div className="aspect-[4/5] rounded-[4px] overflow-hidden border border-white/5"><SafeImage src={block.img1} sizes="(max-width: 767px) 100vw, 50vw" className="w-full h-full object-cover" loading="lazy" /></div>
+          <div className="aspect-[4/5] rounded-[4px] overflow-hidden border border-white/5"><SafeImage src={block.img2} sizes="(max-width: 767px) 100vw, 50vw" className="w-full h-full object-cover" loading="lazy" /></div>
         </div>
       );
     case 'gallery':
       return (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {block.images.map((img, i) => (
-            <div key={i} className="aspect-square rounded-[8px] overflow-hidden border border-white/5"><SafeImage src={img} className="w-full h-full object-cover" loading="lazy" /></div>
+            <div key={i} className="aspect-square rounded-[8px] overflow-hidden border border-white/5"><SafeImage src={img} sizes="(max-width: 767px) 100vw, 34vw" className="w-full h-full object-cover" loading="lazy" /></div>
           ))}
         </div>
       );
@@ -1487,7 +1509,7 @@ const ProjectTickerTrack = ({ track, shapes }) => {
       <div ref={trackRef} className="marquee-track" style={{ '--marquee-duration': `${d || 120}s` }}>
         {track.map((src, i) => (
           <div key={i} className="h-[237px] md:h-[400px] mr-2 flex-shrink-0 overflow-hidden" style={{ aspectRatio: shapes[src] }}>
-            <img src={src} alt="" decoding="async" className="w-full h-full object-cover block" />
+            <SafeImage src={src} alt="" sizes="(max-width: 767px) 320px, 640px" className="w-full h-full object-cover block" />
           </div>
         ))}
       </div>
@@ -1525,7 +1547,7 @@ const ProjectDetailPage = ({ project, onBack, onSelectProject }) => {
       {/* Full-bleed banner that runs right up under the floating nav */}
       <div ref={bannerRef} className={`relative w-full overflow-hidden ${project.heroRatio === '16:9' ? 'md:aspect-video' : 'md:aspect-[21/9]'} aspect-[4/3] min-h-[320px]`}>
         <motion.div className="absolute inset-0" style={{ y: bannerY, scale: 1.18 }}>
-          <ProjectMedia media={bannerMedia} alt={project.title} className="w-full h-full object-cover" />
+          <ProjectMedia media={bannerMedia} alt={project.title} sizes="100vw" className="w-full h-full object-cover" />
         </motion.div>
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/25 to-transparent" />
         <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/60 to-transparent pointer-events-none" />
@@ -1724,7 +1746,7 @@ const AboutPage = ({ onNavigate }) => {
         <div className="max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-12 gap-16 items-center md:items-start">
           <div className="md:col-span-5 relative">
             <div className="aspect-[4/5] rounded-[8px] overflow-hidden border border-white/5">
-              <SafeImage src={ABOUT_CMS.founder.image} alt={ABOUT_CMS.founder.name} className="w-full h-full object-cover" />
+              <SafeImage src={ABOUT_CMS.founder.image} alt={ABOUT_CMS.founder.name} sizes="(max-width: 767px) 100vw, 42vw" className="w-full h-full object-cover" />
             </div>
           </div>
           <div className="md:col-span-7">
@@ -1746,7 +1768,7 @@ const AboutPage = ({ onNavigate }) => {
             {TEAM.map(member => (
               <div key={member.id} className="group" style={{ '--team-social-hover': COLORS.teamSocialHover }}>
                 <div className="aspect-square rounded-[8px] overflow-hidden mb-6 border border-white/5" style={{ backgroundColor: COLORS.projectCardBg }}>
-                  <SafeImage src={member.image} alt={member.name} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 grayscale group-hover:grayscale-0" />
+                  <SafeImage src={member.image} alt={member.name} sizes="(max-width: 767px) 50vw, 25vw" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 grayscale group-hover:grayscale-0" />
                 </div>
                 <h4 className="text-2xl font-bold mb-1">{member.name}</h4>
                 <p className="text-sm uppercase tracking-widest font-medium mb-4" style={{ color: COLORS.teamRoleColor }}>{member.role}</p>
