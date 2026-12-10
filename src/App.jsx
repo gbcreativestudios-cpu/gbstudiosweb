@@ -226,7 +226,7 @@ const MagneticButton = ({ children, onClick, className = '', variant = 'primary'
   };
   const handleMouseLeave = () => setPosition({ x: 0, y: 0 });
 
-  const baseStyles = "relative inline-flex items-center justify-center px-8 py-4 rounded-[4px] font-medium tracking-wide overflow-hidden group transition-all duration-300";
+  const baseStyles = "relative inline-flex items-center justify-center px-8 py-4 rounded-[4px] md:rounded-[33px] font-medium tracking-wide overflow-hidden group transition-all duration-300";
   const variants = {
     primary: `text-white hover:text-black`,
     secondary: `border border-white/20 text-white hover:border-white bg-black/50 backdrop-blur-sm`,
@@ -256,7 +256,7 @@ const MagneticButton = ({ children, onClick, className = '', variant = 'primary'
 // swipes up and out to reveal white, and the label slides up with it.
 const CTA_GRADIENT = 'linear-gradient(110deg, #ff5a1a 0%, #e0457a 34%, #8a3fc4 68%, #3a6bff 100%)';
 const GradientCTA = ({ onClick, className = '', children = 'Start Project' }) => (
-  <button onClick={onClick} className={`group relative overflow-hidden rounded-[4px] bg-white text-sm font-medium ${className}`}>
+  <button onClick={onClick} className={`group relative overflow-hidden rounded-[4px] md:rounded-[33px] bg-white text-sm font-medium ${className}`}>
     <span aria-hidden className="absolute inset-0 transition-transform duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] group-hover:-translate-y-full" style={{ background: CTA_GRADIENT }} />
     <span className="relative block overflow-hidden">
       <span className="block text-white transition-transform duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] group-hover:-translate-y-full">{children}</span>
@@ -272,6 +272,26 @@ const useParallaxY = (ref, from, to, offset = ['start end', 'end start']) => {
   const { scrollYProgress } = useScroll({ target: ref, offset });
   return useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [from, to]);
 };
+
+// Big call-to-action button: label left, arrow right. Fixed max width on desktop, full width on phones.
+const BigCTA = ({ children, onClick, className = '' }) => (
+  <button
+    onClick={onClick}
+    className={`group w-full md:max-w-[580px] mx-auto flex items-center justify-between h-16 md:h-[94px] px-6 md:px-8 rounded-[10px] md:rounded-[33px] text-2xl md:text-[40px] font-medium tracking-tight text-white transition-[filter] duration-300 hover:brightness-110 ${className}`}
+    style={{ backgroundColor: COLORS.navCtaHoverBg }}
+  >
+    <span>{children}</span>
+    <ArrowRight className="w-6 h-6 md:w-9 md:h-9 transition-transform duration-300 group-hover:translate-x-1.5" strokeWidth={1.5} />
+  </button>
+);
+
+// Gradient for the last section before the footer (About and Contact): black on top,
+// blue rising in the bottom-left and purple in the bottom-right, so the black footer stands apart.
+const ENDING_GRADIENT = [
+  'radial-gradient(75% 55% at 0% 100%, #3478e8 0%, rgba(52,120,232,0) 100%)',
+  'radial-gradient(75% 55% at 100% 100%, #5a1a8a 0%, rgba(90,26,138,0) 100%)',
+  'linear-gradient(to bottom, #000000 0%, #000000 30%, #120f2c 72%, #231f66 100%)',
+].join(', ');
 
 // --- GLOBAL MEDIA HANDLER ---
 const UniversalMedia = ({ media, className, muted = true, loop = true, controls = false, autoPlayInView = true }) => {
@@ -837,7 +857,7 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
             <button
               key={cat}
               onClick={() => setActiveCategory(cat)}
-              className={`px-5 py-2 rounded-[4px] text-sm font-medium border transition-all duration-300 ${activeCategory === cat ? 'border-transparent' : 'border-white/25 hover:border-white/40'} ${activeCategory === cat ? 'text-black' : 'text-white/70 hover:text-white hover:bg-[var(--filter-hover-bg)]'}`}
+              className={`px-5 py-2 rounded-[4px] md:rounded-[33px] text-sm font-medium border transition-all duration-300 ${activeCategory === cat ? 'border-transparent' : 'border-white/25 hover:border-white/40'} ${activeCategory === cat ? 'text-black' : 'text-white/70 hover:text-white hover:bg-[var(--filter-hover-bg)]'}`}
               style={{ backgroundColor: activeCategory === cat ? COLORS.workFilterActiveBg : COLORS.workFilterInactiveBg, '--filter-hover-bg': COLORS.workFilterInactiveHoverBg }}
             >
               {cat}
@@ -855,10 +875,8 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
       </AnimatePresence>
 
       {onViewAll && (
-        <div className="mt-20">
-          <MagneticButton variant="primary" magnetic={false} className="w-full" onClick={() => onViewAll(activeCategory)}>
-            View all projects <ArrowRight size={18} className="ml-2" />
-          </MagneticButton>
+        <div className="mt-20 flex justify-center">
+          <BigCTA onClick={() => onViewAll(activeCategory)}>View all projects</BigCTA>
         </div>
       )}
 
@@ -1511,8 +1529,9 @@ const AboutPage = ({ onNavigate }) => {
         </div>
       </section>
 
-      {ABOUT_CMS.showCollective !== false && (
-      <section className="py-32 px-6 border-t border-white/5" style={{ backgroundColor: COLORS.aboutTeamSectionBg }}>
+      <div style={{ background: ENDING_GRADIENT }}>
+      {ABOUT_CMS.showCollective !== false && TEAM.length > 0 && (
+      <section className="py-32 px-6">
         <div className="max-w-[1400px] mx-auto">
           <h2 className="text-4xl md:text-6xl font-bold tracking-tight mb-16">{ABOUT_CMS.collectiveTitle || 'The Collective'}</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
@@ -1537,12 +1556,13 @@ const AboutPage = ({ onNavigate }) => {
       </section>
       )}
 
-      <section className="py-32 px-6 text-center">
-        <div className="max-w-3xl mx-auto">
-          <h2 className="text-4xl md:text-6xl font-bold tracking-tight mb-8">Ready to elevate your brand?</h2>
-          <MagneticButton onClick={() => onNavigate('start')}>Start a project</MagneticButton>
+      <section className="pt-40 pb-32 md:pt-56 md:pb-44 px-6 text-center">
+        <div className="max-w-5xl mx-auto">
+          <h2 className="text-[clamp(1.45rem,6.4vw,3.75rem)] whitespace-nowrap font-bold tracking-tight mb-10 md:mb-14">Ready to elevate your brand?</h2>
+          <BigCTA onClick={() => onNavigate('start')}>Start a project</BigCTA>
         </div>
       </section>
+      </div>
     </motion.div>
   );
 };
@@ -1691,7 +1711,7 @@ const StartProjectPage = ({ onBack }) => {
           </div>
         </div>
 
-        <button type="submit" className="w-full py-5 rounded-[4px] font-bold text-lg tracking-wide hover:opacity-90 transition-opacity text-white" style={{ backgroundImage: `linear-gradient(to right, ${COLORS.startFormSubmitGradientFrom}, ${COLORS.startFormSubmitGradientVia}, ${COLORS.startFormSubmitGradientTo})` }}>Submit Project Brief</button>
+        <button type="submit" className="w-full py-5 rounded-[4px] md:rounded-[33px] font-bold text-lg tracking-wide hover:opacity-90 transition-opacity text-white" style={{ backgroundImage: `linear-gradient(to right, ${COLORS.startFormSubmitGradientFrom}, ${COLORS.startFormSubmitGradientVia}, ${COLORS.startFormSubmitGradientTo})` }}>Submit Project Brief</button>
       </form>
 
       <AnimatePresence>
@@ -1757,7 +1777,8 @@ const ContactPage = ({ onBack }) => {
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-h-screen pt-32 pb-24 px-6 max-w-7xl mx-auto flex flex-col md:flex-row gap-16">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-h-screen" style={{ background: ENDING_GRADIENT }}>
+    <div className="pt-32 pb-24 px-6 max-w-7xl mx-auto flex flex-col md:flex-row gap-16">
       <div className="w-full md:w-1/2">
         <button onClick={onBack} className="mb-12 flex items-center gap-2 text-white/60 hover:text-white transition-colors"><ChevronLeft size={20} /> Back</button>
         <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6">Let's talk.</h1>
@@ -1796,10 +1817,11 @@ const ContactPage = ({ onBack }) => {
             <div><label className="block text-sm font-medium text-white/70 mb-2">Email</label><input required name="email" type="email" className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors" /></div>
             <div><label className="block text-sm font-medium text-white/70 mb-2">Subject</label><input required name="subject" type="text" className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors" /></div>
             <div><label className="block text-sm font-medium text-white/70 mb-2">Message</label><textarea required name="message" rows={4} className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors"></textarea></div>
-            <button type="submit" className="w-full py-4 text-black font-bold rounded-[4px] transition-colors hover:bg-[var(--send-hover)] hover:text-white" style={{ backgroundColor: '#ffffff', '--send-hover': COLORS.contactSendButtonHoverBg }}>Send Message</button>
+            <button type="submit" className="w-full py-4 text-black font-bold rounded-[4px] md:rounded-[33px] transition-colors hover:bg-[var(--send-hover)] hover:text-white" style={{ backgroundColor: '#ffffff', '--send-hover': COLORS.contactSendButtonHoverBg }}>Send Message</button>
           </form>
         )}
       </div>
+    </div>
     </motion.div>
   );
 };
