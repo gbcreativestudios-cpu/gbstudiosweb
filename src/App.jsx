@@ -809,7 +809,7 @@ const parseLocation = () => {
   }
   return { route: route || 'home', project: null, category: 'All', unknown: !route };
 };
-const PAGE_TITLES = { home: 'GB Studios — Creative Studio', work: 'Work — GB Studios', about: 'About — GB Studios', contact: 'Contact — GB Studios', start: 'Start a Project — GB Studios' };
+const PAGE_TITLES = { home: 'GB Studios — Creative Studio', work: 'Selected Work — GB Studios', about: 'About — GB Studios', contact: 'Contact — GB Studios', start: 'Start a Project — GB Studios' };
 
 // --- SCROLL MEMORY ---
 // Going Back should land you exactly where you were on that page (e.g. back on
@@ -1057,7 +1057,7 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
           className={`text-4xl md:text-6xl font-bold tracking-tight pb-2 max-w-max bg-clip-text text-transparent ${standalone ? 'seq' : ''}`}
           style={{ backgroundImage: `linear-gradient(to right, ${COLORS.workHeadingGradientFrom}, ${COLORS.workHeadingGradientVia}, ${COLORS.workHeadingGradientTo})` }}
         >
-          {standalone ? 'All Work' : 'Selected Work'}
+          {standalone ? 'All Selected Work' : 'Selected Work'}
         </h2>
         <div className={`flex flex-wrap gap-2 ${standalone ? 'seq' : ''}`} style={{ '--d': '140ms' }}>
           {categories.map(cat => (
@@ -1191,8 +1191,8 @@ const REVIEW_GLASS = 'bg-black/20 backdrop-blur-[40px] backdrop-saturate-150 rou
 const ReviewContent = ({ t }) => (
   <>
     <div>
-      <Quote size={40} className="text-white/30 mb-6" />
-      <p className="text-xl md:text-2xl font-medium leading-relaxed mb-8 text-white">"{t.text}"</p>
+      <Quote className="w-8 h-8 md:w-10 md:h-10 text-white/30 mb-4 md:mb-6" />
+      <p className="text-lg md:text-2xl font-medium leading-relaxed mb-6 md:mb-8 text-white">"{t.text}"</p>
     </div>
     <div className="flex items-center gap-4">
       <ReviewAvatar t={t} />
@@ -1233,7 +1233,7 @@ const ReviewSlider = () => {
         {TESTIMONIALS.map((t, k) => (
           <motion.div
             key={k}
-            className="[grid-area:1/1] p-8 flex flex-col justify-between"
+            className="[grid-area:1/1] p-6 flex flex-col justify-between"
             initial={false}
             animate={{ x: k === i ? '0%' : k === (i - 1 + n) % n ? '-110%' : '110%', opacity: k === i ? 1 : 0 }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
@@ -1274,7 +1274,7 @@ const TestimonialsMarquee = () => {
 
   return (
     <section
-      className="py-32 text-white overflow-hidden relative"
+      className="py-12 md:py-32 text-white overflow-hidden relative"
       style={useImage
         ? { backgroundColor: '#8d3a82', backgroundImage: `url("${SITE.reviews.bg_image}"), ${REVIEWS_PLACEHOLDER}`, backgroundSize: 'cover', backgroundPosition: 'center' }
         : { backgroundColor: COLORS.testimonialsSectionBg }}
@@ -1282,7 +1282,7 @@ const TestimonialsMarquee = () => {
       {useImage
         ? <div className="absolute inset-0 bg-black/10" />
         : <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 mix-blend-overlay"></div>}
-      <div className="max-w-[1400px] mx-auto px-6 relative z-30 mb-16 flex justify-between items-end">
+      <div className="max-w-[1400px] mx-auto px-6 relative z-30 mb-6 md:mb-16 flex justify-between items-end">
         <h2 className="text-4xl md:text-5xl font-bold tracking-tight text-white">What Our<br className="md:hidden" /> Clients Say</h2>
       </div>
       {useImage && (() => {
