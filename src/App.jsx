@@ -495,19 +495,15 @@ const Hero = ({ onNavigate }) => {
       <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#050505] via-transparent to-transparent pointer-events-none" />
 
       <div className={`relative z-20 px-6 w-full h-full max-w-[1400px] mx-auto flex flex-col ${getAlignmentClasses(SITE.hero.alignment)}`}>
-        <motion.div
-          initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-          className="max-w-4xl lg:max-w-none"
-        >
+        <div className="max-w-4xl lg:max-w-none">
           <h1 className="text-5xl md:text-7xl lg:text-[4.5rem] lg:whitespace-nowrap font-bold tracking-tighter mb-4 leading-[1] text-white drop-shadow-xl">
-            {SITE.hero.headline}
+            <span className="seq-mask"><span style={{ '--d': '200ms' }}>{SITE.hero.headline}</span></span>
           </h1>
-          <p className="text-xl md:text-2xl text-white/90 mb-10 font-light max-w-2xl drop-shadow-md">
+          <p className="text-xl md:text-2xl text-white/90 mb-10 font-light max-w-2xl drop-shadow-md seq" style={{ '--d': '520ms' }}>
             {SITE.hero.subheadline}
           </p>
 
-          <div className={`flex flex-col sm:flex-row gap-4 ${SITE.hero.alignment.includes('right') ? 'justify-end' : SITE.hero.alignment.includes('center') ? 'justify-center' : 'justify-start'}`}>
+          <div className={`flex flex-col sm:flex-row gap-4 ${SITE.hero.alignment.includes('right') ? 'justify-end' : SITE.hero.alignment.includes('center') ? 'justify-center' : 'justify-start'} seq`} style={{ '--d': '720ms' }}>
             <MagneticButton arrow centerOnPhone magnetic={false} className="w-full sm:w-auto sm:min-w-[230px]" onClick={() => document.getElementById('work').scrollIntoView({ behavior: 'smooth' })}>
               View Projects
             </MagneticButton>
@@ -515,7 +511,7 @@ const Hero = ({ onNavigate }) => {
               Start A Project
             </MagneticButton>
           </div>
-        </motion.div>
+        </div>
       </div>
 
       {/* Scroll cue (tablet/desktop): mouse outline with a dot that slides down */}
@@ -815,6 +811,75 @@ const parseLocation = () => {
 };
 const PAGE_TITLES = { home: 'GB Studios — Creative Studio', work: 'Work — GB Studios', about: 'About — GB Studios', contact: 'Contact — GB Studios', start: 'Start a Project — GB Studios' };
 
+// --- SCROLL MEMORY ---
+// Going Back should land you exactly where you were on that page (e.g. back on
+// the home page at the project card you tapped). Browsers don't do this reliably
+// for this site (smooth scrolling + content built by JavaScript), so the site
+// remembers each page's scroll spot itself and puts you back there.
+const newKey = () => Math.random().toString(36).slice(2, 10);
+const entryKey = () => window.history.state?.k || newKey();
+const saveScroll = () => {
+  try { const k = window.history.state?.k; if (k) sessionStorage.setItem('scroll:' + k, String(Math.round(window.scrollY))); } catch (e) {}
+};
+const restoreScroll = () => {
+  let y = 0;
+  try {
+    const nav = performance.getEntriesByType?.('navigation')?.[0];
+    if (nav?.type !== 'back_forward') return;
+    y = +sessionStorage.getItem('scroll:' + window.history.state?.k) || 0;
+  } catch (e) { return; }
+  if (!y) return;
+  // Re-apply a few times while images and fonts settle, unless the visitor starts scrolling
+  let touched = false;
+  const stop = () => { touched = true; };
+  window.addEventListener('wheel', stop, { once: true, passive: true });
+  window.addEventListener('touchstart', stop, { once: true, passive: true });
+  const go = () => {
+    if (touched) return;
+    try { if (window.__lenis) window.__lenis.scrollTo(y, { immediate: true, force: true }); } catch (e) {}
+    window.scrollTo(0, y);
+  };
+  requestAnimationFrame(go);
+  [120, 350, 700, 1200].forEach((t) => setTimeout(go, t));
+};
+if (typeof window !== 'undefined') {
+  try { window.history.scrollRestoration = 'manual'; } catch (e) {}
+  let t = null;
+  window.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(saveScroll, 120); }, { passive: true });
+  window.addEventListener('pagehide', saveScroll);
+}
+
+// --- PAGE LOADS ---
+// Every page is a real page load (like a normal website): tapping a link asks the
+// browser for that address, the browser's own loading indicator runs, and the
+// old page is fully cleared before the new one starts. This replaced in-place page
+// swapping, which on phones could hang and leave a blank page until a refresh.
+// A thin bar at the top also shows instantly, so a tap always gets feedback.
+const startPageLoad = () => {
+  try {
+    if (document.getElementById('page-progress')) return;
+    const bar = document.createElement('div');
+    bar.id = 'page-progress';
+    document.body.appendChild(bar);
+  } catch (e) {}
+};
+const goTo = (path) => { saveScroll(); startPageLoad(); window.location.assign(path); };
+// Coming back via the browser's back/forward cache: clear a leftover loading bar.
+if (typeof window !== 'undefined') {
+  window.addEventListener('pageshow', () => { document.getElementById('page-progress')?.remove(); });
+}
+// "Back" buttons: return to the exact page (and scroll spot) the visitor came
+// from on this site. Arrived from outside (Google, Instagram, a shared link)?
+// Then go to a sensible page on this site instead of leaving it.
+const goBack = (fallback = '/') => {
+  let fromHere = false;
+  try { fromHere = !!document.referrer && new URL(document.referrer).origin === window.location.origin; } catch (e) {}
+  saveScroll();
+  startPageLoad();
+  if (fromHere && window.history.length > 1) window.history.back();
+  else window.location.assign(fallback);
+};
+
 // Lets any project card open a slides project from anywhere (home, work, related grids).
 const SlidesContext = createContext(null);
 
@@ -943,7 +1008,6 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
   // On the home page a category can have its own cap ("Home page limit" in Decap); blank/0 = show all.
   const catLimit = limit && activeCategory !== 'All' ? Number(CATEGORIES.find(c => c.name === activeCategory)?.homeLimit) || 0 : 0;
   const filteredProjects = homeCurated ? matching.slice(0, cap) : catLimit > 0 ? matching.slice(0, catLimit) : matching;
-  useEffect(() => { if (standalone) window.scrollTo(0, 0); }, []);
   // On the All Work page, picking a filter updates the address (no new history entry)
   useEffect(() => {
     if (!standalone) return;
@@ -990,12 +1054,12 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
     <section id="work" className={`px-6 max-w-[1400px] mx-auto min-h-screen ${standalone ? 'pt-36 pb-24' : 'py-24'}`}>
       <div className="flex flex-col mb-16 gap-8">
         <h2
-          className="text-4xl md:text-6xl font-bold tracking-tight pb-2 max-w-max bg-clip-text text-transparent"
+          className={`text-4xl md:text-6xl font-bold tracking-tight pb-2 max-w-max bg-clip-text text-transparent ${standalone ? 'seq' : ''}`}
           style={{ backgroundImage: `linear-gradient(to right, ${COLORS.workHeadingGradientFrom}, ${COLORS.workHeadingGradientVia}, ${COLORS.workHeadingGradientTo})` }}
         >
           {standalone ? 'All Work' : 'Selected Work'}
         </h2>
-        <div className="flex flex-wrap gap-2">
+        <div className={`flex flex-wrap gap-2 ${standalone ? 'seq' : ''}`} style={{ '--d': '140ms' }}>
           {categories.map(cat => (
             <button
               key={cat}
@@ -1518,10 +1582,9 @@ const ProjectTickerTrack = ({ track, shapes }) => {
   );
 };
 
-const ProjectDetailPage = ({ project, onBack, onSelectProject }) => {
+const ProjectDetailPage = ({ project, onBack, onAllProjects, onSelectProject }) => {
   const [playingVideo, setPlayingVideo] = useState(null);
 
-  useEffect(() => { window.scrollTo(0, 0); try { window.__lenis?.scrollTo(0, { immediate: true }); } catch (e) {} }, [project?.id]);
 
   const bannerRef = useRef(null);
   const bannerY = useParallaxY(bannerRef, 0, 90, ['start start', 'end start']);
@@ -1554,7 +1617,7 @@ const ProjectDetailPage = ({ project, onBack, onSelectProject }) => {
         {/* Project title sits on the banner, over the shadow */}
         <div className="absolute inset-x-0 bottom-0 pb-6 md:pb-14">
           <div className="max-w-[1400px] mx-auto px-6">
-            <h1 className="text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-bold tracking-tighter max-w-4xl leading-[1.02] [text-shadow:0_2px_24px_rgba(0,0,0,0.45)]">{project.title}</h1>
+            <h1 className="text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-bold tracking-tighter max-w-4xl leading-[1.02] [text-shadow:0_2px_24px_rgba(0,0,0,0.45)]"><span className="seq-mask"><span style={{ '--d': '150ms' }}>{project.title}</span></span></h1>
           </div>
         </div>
       </div>
@@ -1562,7 +1625,7 @@ const ProjectDetailPage = ({ project, onBack, onSelectProject }) => {
       <div className="max-w-[1400px] mx-auto px-6">
         <div className="mb-12 md:mb-24 mt-8 md:mt-12">
           <div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-6 text-sm">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-6 text-sm seq" style={{ '--d': '420ms' }}>
               <div><div className="text-white/40 uppercase tracking-widest mb-1">Client</div><div className="font-medium">{project.client}</div></div>
               <div><div className="text-white/40 uppercase tracking-widest mb-1">Year</div><div className="font-medium">{project.year}</div></div>
               {project.industry && <div><div className="text-white/40 uppercase tracking-widest mb-1">Industry</div><div className="font-medium">{project.industry}</div></div>}
@@ -1678,14 +1741,14 @@ const ProjectDetailPage = ({ project, onBack, onSelectProject }) => {
             <>
               <div className="flex items-end justify-between mb-6 md:mb-10">
                 <h2 className="text-2xl md:text-4xl font-bold tracking-tight">Related Work</h2>
-                <button onClick={onBack} className="text-sm text-white/50 hover:text-white transition-colors">All projects</button>
+                <PageLink href="/work" onNavigate={onAllProjects} className="text-sm text-white/50 hover:text-white transition-colors">All projects</PageLink>
               </div>
               <MasonryGrid projects={related} onSelect={onSelectProject} showCategory={false} details={false} />
             </>
           ) : (
             <div className="text-center">
               <div className="text-white/40 uppercase tracking-widest text-sm mb-4">Up Next</div>
-              <button onClick={onBack} className="text-3xl md:text-6xl font-bold transition-colors hover:text-[var(--upnext-hover)]" style={{ '--upnext-hover': COLORS.projectDetailUpNextHover }}>View All Projects</button>
+              <button onClick={onAllProjects} className="text-3xl md:text-6xl font-bold transition-colors hover:text-[var(--upnext-hover)]" style={{ '--upnext-hover': COLORS.projectDetailUpNextHover }}>View All Projects</button>
             </div>
           )}
         </div>
@@ -1698,7 +1761,6 @@ const ProjectDetailPage = ({ project, onBack, onSelectProject }) => {
 // --- DEDICATED ABOUT PAGE ---
 
 const AboutPage = ({ onNavigate }) => {
-  useEffect(() => { window.scrollTo(0, 0); }, []);
   // Independent from the home hero: set in About Page > About Page Background
   const aboutMedia = resolveHeroMedia(ABOUT_CMS.heroMedia);
   const aboutRef = useRef(null);
@@ -1718,8 +1780,8 @@ const AboutPage = ({ onNavigate }) => {
           </>
         )}
         <div className="relative z-20 max-w-[1400px] mx-auto">
-          <h1 className="text-5xl md:text-8xl font-bold tracking-tighter mb-8 max-w-4xl leading-[1.1]">{ABOUT_CMS.heroTitle}</h1>
-          <p className="text-lg md:text-3xl text-white/60 font-light max-w-3xl leading-relaxed">{ABOUT_CMS.heroSubtitle}</p>
+          <h1 className="text-5xl md:text-8xl font-bold tracking-tighter mb-8 max-w-4xl leading-[1.1]"><span className="seq-mask"><span style={{ '--d': '120ms' }}>{ABOUT_CMS.heroTitle}</span></span></h1>
+          <p className="text-lg md:text-3xl text-white/60 font-light max-w-3xl leading-relaxed seq" style={{ '--d': '380ms' }}>{ABOUT_CMS.heroSubtitle}</p>
         </div>
       </section>
 
@@ -1806,7 +1868,7 @@ const encodeForNetlify = (formData) => {
   return params.toString();
 };
 
-const StartProjectPage = ({ onBack }) => {
+const StartProjectPage = ({ onBack, onHome }) => {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState(false);
   const [fileNames, setFileNames] = useState([]);
@@ -1829,7 +1891,6 @@ const StartProjectPage = ({ onBack }) => {
       .catch(() => setError(true));
   };
 
-  useEffect(() => { window.scrollTo(0, 0); }, []);
 
   if (submitted) {
     return (
@@ -1838,7 +1899,7 @@ const StartProjectPage = ({ onBack }) => {
           <CheckCircle2 size={80} className="mx-auto mb-8" style={{ color: COLORS.contactSuccessIcon }} />
           <h1 className="text-5xl font-bold mb-4">Brief Received.</h1>
           <p className="text-white/60 mb-8 max-w-md mx-auto">Thank you for reaching out. A producer from GB Studios will review your requirements and contact you within 24 hours.</p>
-          <MagneticButton onClick={onBack}>Return Home</MagneticButton>
+          <MagneticButton onClick={onHome}>Return Home</MagneticButton>
         </motion.div>
       </div>
     );
@@ -1846,14 +1907,14 @@ const StartProjectPage = ({ onBack }) => {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-h-screen pt-32 pb-24 px-6 max-w-4xl mx-auto">
-      <button onClick={onBack} className="mb-12 flex items-center gap-2 text-white/60 hover:text-white transition-colors"><ChevronLeft size={20} /> Back</button>
+      <button onClick={onBack} className="mb-12 flex items-center gap-2 text-white/60 hover:text-white transition-colors seq"><ChevronLeft size={20} /> Back</button>
 
-      <h1 className="text-5xl md:text-6xl font-bold tracking-tight mb-4">Start a Project</h1>
-      <p className="text-white/60 text-lg mb-12">Fill out the details below to give us an understanding of your needs. The more information, the better.</p>
+      <h1 className="text-5xl md:text-6xl font-bold tracking-tight mb-4"><span className="seq-mask"><span style={{ '--d': '100ms' }}>Start a Project</span></span></h1>
+      <p className="text-white/60 text-lg mb-12 seq" style={{ '--d': '320ms' }}>Fill out the details below to give us an understanding of your needs. The more information, the better.</p>
 
       {error && <p className="text-red-400 mb-6">Something went wrong sending your brief — please try again or email us directly.</p>}
 
-      <form name="project-brief" data-netlify="true" netlify-honeypot="bot-field" onSubmit={handleSubmit} className="space-y-12" style={{ '--form-input-bg': COLORS.formInputBg, '--form-focus-border': COLORS.formInputFocusBorder }}>
+      <form name="project-brief" data-netlify="true" netlify-honeypot="bot-field" onSubmit={handleSubmit} className="space-y-12 seq" style={{ '--form-input-bg': COLORS.formInputBg, '--form-focus-border': COLORS.formInputFocusBorder }}>
         <input type="hidden" name="form-name" value="project-brief" />
         <p className="hidden"><label>Don't fill this out: <input name="bot-field" /></label></p>
 
@@ -2004,15 +2065,14 @@ const ContactPage = ({ onBack }) => {
       .catch(() => setError(true));
   };
 
-  useEffect(() => { window.scrollTo(0, 0); }, []);
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-h-screen" style={{ background: ENDING_GRADIENT }}>
     <div className="pt-32 pb-24 px-6 max-w-7xl mx-auto flex flex-col md:flex-row gap-16">
       <div className="w-full md:w-1/2">
-        <button onClick={onBack} className="mb-12 flex items-center gap-2 text-white/60 hover:text-white transition-colors"><ChevronLeft size={20} /> Back</button>
-        <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6">Let's talk.</h1>
-        <p className="text-xl text-white/60 mb-12">Whether you have a general inquiry or just want to say hello, we'd love to hear from you.</p>
+        <button onClick={onBack} className="mb-12 flex items-center gap-2 text-white/60 hover:text-white transition-colors seq"><ChevronLeft size={20} /> Back</button>
+        <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6"><span className="seq-mask"><span style={{ '--d': '100ms' }}>Let's talk.</span></span></h1>
+        <p className="text-xl text-white/60 mb-12 seq" style={{ '--d': '320ms' }}>Whether you have a general inquiry or just want to say hello, we'd love to hear from you.</p>
 
         <div className="space-y-8">
           <div>
@@ -2145,8 +2205,16 @@ const App = () => {
   };
   const navigate = (route, project = null, category = 'All') => {
     const path = pathFor(route, project, category);
-    if (window.location.pathname + window.location.search !== path) window.history.pushState({ gb: true }, '', path);
-    applyLocation(route, project, category);
+    const here = window.location.pathname + window.location.search;
+    // Slides projects open as an overlay on the current page (no page load)
+    if (route === 'project' && project && opensAsSlides(project)) {
+      if (here !== path) window.history.pushState({ gb: true, k: newKey() }, '', path);
+      applyLocation(route, project, category);
+      return;
+    }
+    setMobileMenuOpen(false);
+    if (here === path && !slidesProject) return; // already on this page
+    goTo(path);
   };
   // Opened from a card -> closing goes back one step (so the X and the back button agree).
   // Opened from a shared link -> nothing to go back to, so it just shows the page behind (All Work).
@@ -2160,8 +2228,9 @@ const App = () => {
 
   // Back / forward buttons: show whatever the address now says.
   useEffect(() => {
-    if (initialLoc.unknown) window.history.replaceState({ gb: true }, '', '/');
-    else window.history.replaceState({ gb: true }, '', window.location.pathname + window.location.search);
+    if (initialLoc.unknown) window.history.replaceState({ gb: true, k: entryKey() }, '', '/');
+    else window.history.replaceState({ gb: true, k: entryKey() }, '', window.location.pathname + window.location.search);
+    restoreScroll();
     const onPop = () => {
       const l = parseLocation();
       if (!(l.route === 'project' && opensAsSlides(l.project))) slidesOpenedHere.current = false;
@@ -2258,9 +2327,9 @@ const App = () => {
           )}
           {currentRoute === 'work' && <WorkSection standalone initialCategory={workCategory} onProjectSelect={(p) => navigate('project', p)} />}
           {currentRoute === 'about' && <AboutPage onNavigate={navigate} />}
-          {currentRoute === 'project' && <ProjectDetailPage project={selectedProject} onBack={() => navigate('home')} onSelectProject={(p) => navigate('project', p)} />}
-          {currentRoute === 'start' && <StartProjectPage onBack={() => navigate('home')} />}
-          {currentRoute === 'contact' && <ContactPage onBack={() => navigate('home')} />}
+          {currentRoute === 'project' && <ProjectDetailPage project={selectedProject} onBack={() => goBack('/work')} onAllProjects={() => navigate('work')} onSelectProject={(p) => navigate('project', p)} />}
+          {currentRoute === 'start' && <StartProjectPage onBack={() => goBack('/')} onHome={() => navigate('home')} />}
+          {currentRoute === 'contact' && <ContactPage onBack={() => goBack('/')} />}
         </div>
         {['work', 'project', 'start'].includes(currentRoute) && <EndingBand />}
       </main>
