@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, createContext, useContext } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, createContext, useContext } from 'react';
 import { motion, AnimatePresence, animate, useMotionValue, useScroll, useTransform, useInView, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight, ArrowUpRight, Play, X, Menu, Instagram,
@@ -2185,12 +2185,20 @@ const App = () => {
     try { if (window.__lenis) { window.__lenis.scrollTo(0, smooth ? { duration: 1.2 } : { immediate: true }); return; } } catch (e) {}
     window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
   };
-  const pendingTop = useRef(false);
   const goHomeTop = () => {
     if (currentRoute === 'home') { setMobileMenuOpen(false); toTop(true); return; }
-    pendingTop.current = true;
     navigate('home');
   };
+
+  // Every page change starts at the top. Runs before the new page is painted,
+  // so you never see the new page flash at the old scroll position.
+  const pageKey = currentRoute === 'project' ? `project-${selectedProject?.slug || ''}`
+    : currentRoute === 'work' ? `work-${workCategory}` : currentRoute;
+  const firstPage = useRef(true);
+  useLayoutEffect(() => {
+    if (firstPage.current) { firstPage.current = false; return; }
+    toTop(false);
+  }, [pageKey]);
 
   return (
     <SlidesContext.Provider value={openSlides}>
@@ -2230,43 +2238,30 @@ const App = () => {
       </AnimatePresence>
 
       <main className="relative z-10" style={{ backgroundColor: COLORS.pageBackground, marginBottom: curtain ? footerH : 0 }}>
-        <AnimatePresence mode="wait" onExitComplete={() => { if (pendingTop.current) { pendingTop.current = false; toTop(false); } }}>
+        {/* Page switching. Pages used to wait for the old page's fade-out to finish
+            before the new one was even created (AnimatePresence mode="wait"). On
+            phones that fade-out sometimes never reported "done", most often when
+            leaving the long home page (View all projects, project cards), so the
+            new page never appeared until a refresh. Now the new page is shown
+            straight away and fades in with a plain CSS animation, so nothing can
+            hold it back. */}
+        <div key={pageKey} className="page-enter">
           {currentRoute === 'home' && (
-            <motion.div key="home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: -50 }} transition={{ duration: 0.5 }}>
+            <>
               <Hero onNavigate={navigate} />
               <BrandTicker />
               <WorkSection limit={6} onViewAll={(cat) => navigate('work', null, cat)} onProjectSelect={(p) => navigate('project', p)} />
               <ProcessSection />
               <PushingBoundariesSection />
               <TestimonialsMarquee />
-            </motion.div>
+            </>
           )}
-          {currentRoute === 'work' && (
-            <motion.div key={`work-${workCategory}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
-              <WorkSection standalone initialCategory={workCategory} onProjectSelect={(p) => navigate('project', p)} />
-            </motion.div>
-          )}
-          {currentRoute === 'about' && (
-            <motion.div key="about" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.5 }}>
-              <AboutPage onNavigate={navigate} />
-            </motion.div>
-          )}
-          {currentRoute === 'project' && (
-            <motion.div key={`project-${selectedProject?.id || ''}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.5 }}>
-              <ProjectDetailPage project={selectedProject} onBack={() => navigate('home')} onSelectProject={(p) => navigate('project', p)} />
-            </motion.div>
-          )}
-          {currentRoute === 'start' && (
-            <motion.div key="start" initial={{ opacity: 0, x: 100 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -100 }} transition={{ duration: 0.5 }}>
-              <StartProjectPage onBack={() => navigate('home')} />
-            </motion.div>
-          )}
-          {currentRoute === 'contact' && (
-            <motion.div key="contact" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.5 }}>
-              <ContactPage onBack={() => navigate('home')} />
-            </motion.div>
-          )}
-        </AnimatePresence>
+          {currentRoute === 'work' && <WorkSection standalone initialCategory={workCategory} onProjectSelect={(p) => navigate('project', p)} />}
+          {currentRoute === 'about' && <AboutPage onNavigate={navigate} />}
+          {currentRoute === 'project' && <ProjectDetailPage project={selectedProject} onBack={() => navigate('home')} onSelectProject={(p) => navigate('project', p)} />}
+          {currentRoute === 'start' && <StartProjectPage onBack={() => navigate('home')} />}
+          {currentRoute === 'contact' && <ContactPage onBack={() => navigate('home')} />}
+        </div>
         {['work', 'project', 'start'].includes(currentRoute) && <EndingBand />}
       </main>
 
