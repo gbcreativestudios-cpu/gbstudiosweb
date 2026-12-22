@@ -58,3 +58,24 @@ html.lenis, html.lenis body { height: auto; }
 @media (prefers-reduced-motion: reduce) {
   .seq, .seq-mask > span { animation: none; }
 }
+
+/* Hides sideways overflow. "clip" (where supported) keeps sticky elements working; "hidden" is the fallback. */
+.page-clip { overflow-x: hidden; overflow-x: clip; }
+
+/* Words that rise out of their own line */
+.word-mask { display: inline-block; overflow: hidden; vertical-align: top; padding: 0.06em 0.05em 0.16em; margin: -0.06em -0.05em -0.16em; }
+.word-rise { display: inline-block; animation: seq-rise 1.05s cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: var(--d, 0ms); }
+
+/* Poster grows into place when the viewer opens or moves to the next project */
+.viewer-in { animation: viewer-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+@keyframes viewer-in { from { opacity: 0; transform: scale(0.93); } }
+
+/* Soft light that follows the mouse across a card */
+.spot::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.4s; background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(50, 132, 239, 0.24), transparent 70%); }
+@media (hover: hover) { .spot:hover::before { opacity: 1; } }
+
+/* Underline that draws itself in on hover */
+.line-link { background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1px; padding-bottom: 2px; transition: background-size 0.4s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s; }
+.line-link:hover { background-size: 100% 1px; }
+
+@media (prefers-reduced-motion: reduce) { .word-rise, .viewer-in { animation: none; } }

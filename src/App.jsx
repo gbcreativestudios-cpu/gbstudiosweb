@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, createContext, useContext } from 'react';
-import { motion, AnimatePresence, animate, useMotionValue, useScroll, useTransform, useInView, useReducedMotion } from 'framer-motion';
+import { motion, AnimatePresence, animate, useMotionValue, useSpring, useScroll, useTransform, useInView, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight, ArrowUpRight, Play, X, Menu, Instagram,
   Twitter, Linkedin, CheckCircle2, ChevronLeft,
@@ -76,7 +76,6 @@ const COLORS = {
   workFilterInactiveBg: '#111111',
   workFilterInactiveHoverBg: '#222222',
   projectCardBg: '#111111',
-  projectCardHoverIconBg: '#3284EF',
   motionVideoCardBg: '#111111',
   motionVideoCardHoverBorder: '#3284EF',
 
@@ -96,7 +95,6 @@ const COLORS = {
   // About page
   aboutPageBg: '#000000',
   aboutHeroSectionBg: '#0a0a0a',
-  aboutSectionLabel: '#3284EF', // "Why We Exist" / "Our Goal" labels
   founderSectionLabel: '#3284EF', // "The Founder" label — independent from the above
   aboutTeamSectionBg: '#0a0a0a',
   teamRoleColor: '#3284EF',
@@ -314,6 +312,137 @@ const useParallaxY = (ref, from, to, offset = ['start end', 'end start']) => {
   return useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [from, to]);
 };
 
+// --- MOTION HELPERS ---
+// Mouse effects only run with a real mouse, and never for visitors who asked for less motion.
+const useMouseEffects = () => {
+  const reduce = useReducedMotion();
+  const [mouse] = useState(() => window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+  return mouse && !reduce;
+};
+const EASE_OUT = [0.16, 1, 0.3, 1];
+
+// Heading whose words rise into place when it scrolls into view.
+const RiseText = ({ as = 'h2', text, className = '', delay = 0 }) => {
+  const reduce = useReducedMotion();
+  const Tag = motion[as];
+  if (reduce) return <Tag className={className}>{text}</Tag>;
+  return (
+    <Tag className={className} initial="off" whileInView="on" viewport={{ once: true, margin: '0px 0px -60px 0px' }} transition={{ staggerChildren: 0.07, delayChildren: delay }}>
+      {String(text).split(' ').map((word, i, all) => (
+        <React.Fragment key={i}>
+          <span className="word-mask"><motion.span className="inline-block" variants={{ off: { y: '115%' }, on: { y: '0%', transition: { duration: 0.9, ease: EASE_OUT } } }}>{word}</motion.span></span>
+          {i < all.length - 1 ? ' ' : ''}
+        </React.Fragment>
+      ))}
+    </Tag>
+  );
+};
+
+// Text that lights up word by word as you scroll through it.
+const LitWord = ({ progress, from, to, children }) => {
+  const opacity = useTransform(progress, [from, to], [0.2, 1]);
+  return <motion.span style={{ opacity }}>{children}</motion.span>;
+};
+const LitText = ({ as: Tag = 'p', text, className = '' }) => {
+  const ref = useRef(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.9', 'end 0.55'] });
+  const words = String(text).split(/\s+/).filter(Boolean);
+  return (
+    <Tag ref={ref} className={className}>
+      {reduce ? text : words.map((w, i) => (
+        <LitWord key={i} progress={scrollYProgress} from={i / words.length} to={Math.min(1, (i + 2) / words.length)}>{w}{i < words.length - 1 ? ' ' : ''}</LitWord>
+      ))}
+    </Tag>
+  );
+};
+
+// Moves its content up or down by `amount` px while it scrolls through the screen.
+const Drift = ({ amount = 60, className = '', children }) => {
+  const ref = useRef(null);
+  const y = useParallaxY(ref, amount, -amount);
+  return <div ref={ref} className={className}><motion.div style={{ y }}>{children}</motion.div></div>;
+};
+
+// Round label that follows the mouse over anything marked data-cursor="Label".
+const CursorLabel = () => {
+  const on = useMouseEffects();
+  const [label, setLabel] = useState('');
+  const x = useMotionValue(-200);
+  const y = useMotionValue(-200);
+  const sx = useSpring(x, { stiffness: 420, damping: 34, mass: 0.5 });
+  const sy = useSpring(y, { stiffness: 420, damping: 34, mass: 0.5 });
+  useEffect(() => {
+    if (!on) return undefined;
+    let seen = '';
+    const check = (target) => {
+      const next = target?.closest?.('[data-cursor]')?.dataset.cursor || '';
+      // Appear where the mouse is, instead of flying in from the last spot
+      if (next && !seen) { sx.jump(x.get()); sy.jump(y.get()); }
+      seen = next;
+      setLabel(next);
+    };
+    const move = (e) => { x.set(e.clientX); y.set(e.clientY); check(e.target); };
+    const scroll = () => { if (x.get() >= 0) check(document.elementFromPoint(x.get(), y.get())); };
+    const leave = () => check(null);
+    window.addEventListener('pointermove', move, { passive: true });
+    window.addEventListener('scroll', scroll, { passive: true });
+    document.documentElement.addEventListener('pointerleave', leave);
+    return () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('scroll', scroll);
+      document.documentElement.removeEventListener('pointerleave', leave);
+    };
+  }, [on]);
+  const last = useRef('');
+  if (label) last.current = label;
+  if (!on) return null;
+  return (
+    <motion.div aria-hidden className="fixed left-0 top-0 z-[60] pointer-events-none" style={{ x: sx, y: sy }}>
+      <motion.span
+        className="absolute -left-11 -top-11 w-[88px] h-[88px] rounded-full bg-white text-black text-sm font-semibold flex items-center justify-center"
+        initial={false} animate={{ scale: label ? 1 : 0 }} transition={{ duration: 0.35, ease: EASE_OUT }}
+      >{last.current}</motion.span>
+    </motion.div>
+  );
+};
+
+// Leans a card towards the mouse while the picture inside slides the other way.
+const TiltFrame = ({ className = '', style, media, children }) => {
+  const on = useMouseEffects();
+  const px = useMotionValue(0);
+  const py = useMotionValue(0);
+  const soft = { stiffness: 170, damping: 20, mass: 0.4 };
+  const sx = useSpring(px, soft);
+  const sy = useSpring(py, soft);
+  const rotateY = useTransform(sx, [-0.5, 0.5], [-7, 7]);
+  const rotateX = useTransform(sy, [-0.5, 0.5], [7, -7]);
+  const mx = useTransform(sx, [-0.5, 0.5], ['2.5%', '-2.5%']);
+  const my = useTransform(sy, [-0.5, 0.5], ['2.5%', '-2.5%']);
+  const move = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    px.set((e.clientX - r.left) / r.width - 0.5);
+    py.set((e.clientY - r.top) / r.height - 0.5);
+  };
+  const leave = () => { px.set(0); py.set(0); };
+  return (
+    <div onPointerMove={on ? move : undefined} onPointerLeave={on ? leave : undefined} style={{ perspective: 900 }}>
+      <motion.div className={className} style={on ? { ...style, rotateX, rotateY } : style}>
+        <motion.div className="w-full h-full" style={on ? { x: mx, y: my } : undefined}>{media}</motion.div>
+        {children}
+      </motion.div>
+    </div>
+  );
+};
+
+// Menu link: on hover the word rolls up and an identical one follows it.
+const RollLabel = ({ children }) => (
+  <span className="relative block overflow-hidden">
+    <span className={`block transition-transform duration-500 ${SWIPE_EASE} group-hover:-translate-y-full`}>{children}</span>
+    <span aria-hidden className={`absolute inset-0 translate-y-full transition-transform duration-500 ${SWIPE_EASE} group-hover:translate-y-0`}>{children}</span>
+  </span>
+);
+
 // Big call-to-action button: label left, arrow right. Fixed max width on desktop, full width on phones.
 const BigCTA = ({ children, onClick, className = '' }) => (
   <MagneticButton onClick={onClick} magnetic={false} arrow className={`w-full md:max-w-[580px] ${className}`}>{children}</MagneticButton>
@@ -459,7 +588,18 @@ const LightboxVideoPlayer = ({ video, onClose }) => {
 
 const Hero = ({ onNavigate }) => {
   const { scrollY } = useScroll();
-  const y = useTransform(scrollY, [0, 1000], [0, 300]);
+  const reduce = useReducedMotion();
+  const mouse = useMouseEffects();
+  const y = useTransform(scrollY, [0, 1000], reduce ? [0, 0] : [0, 300]);
+  // The headline lifts and fades as the page scrolls over the video
+  const textY = useTransform(scrollY, [0, 700], reduce ? [0, 0] : [0, -140]);
+  const textOpacity = useTransform(scrollY, [150, 620], reduce ? [1, 1] : [1, 0]);
+  // The sky shifts gently away from the mouse
+  const px = useMotionValue(0);
+  const py = useMotionValue(0);
+  const skyX = useSpring(px, { stiffness: 45, damping: 18 });
+  const skyY = useSpring(py, { stiffness: 45, damping: 18 });
+  const onMove = (e) => { px.set((e.clientX / window.innerWidth - 0.5) * -44); py.set((e.clientY / window.innerHeight - 0.5) * -30); };
   // No still frame: only the video shows, and it appears as soon as the connection allows.
   const heroMedia = { ...resolveHeroMedia(SITE.hero), poster: undefined };
 
@@ -476,9 +616,11 @@ const Hero = ({ onNavigate }) => {
   };
 
   return (
-    <section className="relative h-screen flex flex-col overflow-hidden">
+    <section className="relative h-screen flex flex-col overflow-hidden" onPointerMove={mouse ? onMove : undefined}>
       <motion.div style={{ y, backgroundColor: COLORS.pageBackground }} className="absolute inset-0 z-0">
-        <UniversalMedia media={heroMedia} className="w-full h-full object-cover opacity-90" autoPlayInView={true} />
+        <motion.div className="w-full h-full" style={mouse ? { x: skyX, y: skyY, scale: 1.07 } : undefined}>
+          <UniversalMedia media={heroMedia} className="w-full h-full object-cover opacity-90" autoPlayInView={true} />
+        </motion.div>
       </motion.div>
 
       {/* Hero darkening overlay — controls text readability over the media.
@@ -495,9 +637,11 @@ const Hero = ({ onNavigate }) => {
       <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#050505] via-transparent to-transparent pointer-events-none" />
 
       <div className={`relative z-20 px-6 w-full h-full max-w-[1400px] mx-auto flex flex-col ${getAlignmentClasses(SITE.hero.alignment)}`}>
-        <div className="max-w-4xl lg:max-w-none">
+        <motion.div className="max-w-4xl lg:max-w-none" style={{ y: textY, opacity: textOpacity }}>
           <h1 className="text-5xl md:text-7xl lg:text-[4.5rem] lg:whitespace-nowrap font-bold tracking-tighter mb-4 leading-[1] text-white drop-shadow-xl">
-            <span className="seq-mask"><span style={{ '--d': '200ms' }}>{SITE.hero.headline}</span></span>
+            {SITE.hero.headline.split(' ').map((word, i) => (
+              <React.Fragment key={i}>{i > 0 && ' '}<span className="word-mask"><span className="word-rise" style={{ '--d': `${200 + i * 110}ms` }}>{word}</span></span></React.Fragment>
+            ))}
           </h1>
           <p className="text-xl md:text-2xl text-white/90 mb-10 font-light max-w-2xl drop-shadow-md seq" style={{ '--d': '520ms' }}>
             {SITE.hero.subheadline}
@@ -511,7 +655,7 @@ const Hero = ({ onNavigate }) => {
               Start A Project
             </MagneticButton>
           </div>
-        </div>
+        </motion.div>
       </div>
 
       {/* Scroll cue (tablet/desktop): mouse outline with a dot that slides down */}
@@ -647,9 +791,19 @@ const BrandTicker = () => {
 
 // Full-screen viewer for projects that don't have their own page: swipe, arrows,
 // dots and keyboard. Shows the project's name, client, year and category.
+// Works out the exact size that fills the space without cropping. The picture's own pixel
+// size is ignored on purpose: smaller files used to open smaller than the screen on phones.
+const useFit = (w, h) => {
+  const [ratio, setRatio] = useState(0);
+  if (!w || !h || !ratio) return [{ width: '100%', height: '100%', opacity: ratio ? 1 : 0 }, setRatio];
+  const width = Math.min(w, h * ratio);
+  return [{ width, height: width / ratio, maxWidth: 'none' }, setRatio];
+};
 // One slide inside the swipe track. It eases (fades and shrinks slightly) as it
 // leaves the centre, so you see it travel away while the next one comes in.
-const SlideItem = ({ slide, i, x, w, active, title }) => {
+const SlideItem = ({ slide, i, x, w, h, active, title }) => {
+  const side = w < 768 ? 0 : 96; // phones: edge to edge
+  const [fit, setRatio] = useFit(w - side * 2, h - (w < 768 ? 16 : 32));
   const dist = useTransform(x, (v) => Math.min(1, Math.abs(-v / (w || 1) - i)));
   const opacity = useTransform(dist, (d) => 1 - d * 0.55);
   const scale = useTransform(dist, (d) => 1 - d * 0.06);
@@ -659,11 +813,11 @@ const SlideItem = ({ slide, i, x, w, active, title }) => {
     if (active) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } else v.pause();
   }, [active]);
   return (
-    <motion.div className="shrink-0 h-full flex items-center justify-center px-4 md:px-24 py-4" style={{ width: w || '100%', opacity, scale }}>
+    <motion.div className="shrink-0 h-full flex items-center justify-center" style={{ width: w || '100%', opacity, scale }}>
       {slide.type === 'image' ? (
-        <SafeImage src={slide.url} sizes="100vw" alt={`${title} ${i + 1}`} draggable={false} onClick={(e) => e.stopPropagation()} className="max-w-full max-h-full object-contain select-none rounded-[4px]" />
+        <SafeImage src={slide.url} sizes="100vw" alt={`${title} ${i + 1}`} draggable={false} onClick={(e) => e.stopPropagation()} style={fit} onLoad={(e) => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} className="object-contain select-none md:rounded-[4px]" />
       ) : slide.type === 'video' ? (
-        <video ref={videoRef} src={slide.url} onClick={(e) => e.stopPropagation()} className="max-w-full max-h-full rounded-[4px]" controls muted loop playsInline preload="metadata" />
+        <video ref={videoRef} src={slide.url} onClick={(e) => e.stopPropagation()} style={fit} onLoadedMetadata={(e) => setRatio(e.currentTarget.videoWidth / e.currentTarget.videoHeight || 1)} className="md:rounded-[4px]" controls muted loop playsInline preload="metadata" />
       ) : (
         <div className="w-full max-w-5xl aspect-video" onClick={(e) => e.stopPropagation()}><UniversalMedia media={slide} className="w-full h-full rounded-[4px]" controls muted={false} autoPlayInView={false} /></div>
       )}
@@ -674,18 +828,22 @@ const SlideItem = ({ slide, i, x, w, active, title }) => {
 const SlideViewer = ({ project, slides, onClose, nextProject, onNext, onStart }) => {
   const [index, setIndex] = useState(0);
   const [w, setW] = useState(0);
+  const [h, setH] = useState(0);
   const stageRef = useRef(null);
   const x = useMotionValue(0);
   const many = slides.length > 1;
   const last = slides.length - 1;
   const ease = [0.22, 1, 0.36, 1];
 
-  // Track the stage width so every slide is exactly one screen wide.
+  // Track the stage size so every slide is exactly one screen wide and as big as it can be.
   useEffect(() => {
-    const measure = () => { if (stageRef.current) setW(stageRef.current.clientWidth); };
+    const el = stageRef.current;
+    const measure = () => { setW(el.clientWidth); setH(el.clientHeight); };
     measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    // Also catches phone browser bars sliding in and out
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
   }, []);
   useEffect(() => { if (w) x.set(-index * w); }, [w]);
   // "Next project" swaps the project inside the open viewer: start again at its first slide
@@ -728,7 +886,7 @@ const SlideViewer = ({ project, slides, onClose, nextProject, onNext, onStart })
       onClick={onClose}
       role="dialog" aria-label={project.title}
     >
-      <div className="flex items-start justify-between gap-4 px-5 md:px-10 pt-5 md:pt-7" onClick={(e) => e.stopPropagation()}>
+      <div className="flex items-start justify-between gap-4 px-5 md:px-10 pt-4 md:pt-7 pb-2 md:pb-0" onClick={(e) => e.stopPropagation()}>
         <div className="min-w-0">
           <h3 className="text-xl md:text-2xl font-semibold tracking-tight truncate">{project.title}</h3>
           <p className="text-white/50 text-sm mt-1">{[meta, project.category].filter(Boolean).join('  \u00b7  ')}</p>
@@ -740,9 +898,10 @@ const SlideViewer = ({ project, slides, onClose, nextProject, onNext, onStart })
       </div>
 
       <div ref={stageRef} className="relative flex-1 min-h-0 overflow-hidden">
+        <div key={project.slug} className="viewer-in h-full">
         <motion.div
           className="flex h-full"
-          style={{ x, touchAction: 'pan-y' }}
+          style={{ x, touchAction: 'pan-y pinch-zoom' }}
           drag={many ? 'x' : false}
           dragConstraints={{ left: -last * w, right: 0 }}
           dragElastic={0.12}
@@ -750,9 +909,10 @@ const SlideViewer = ({ project, slides, onClose, nextProject, onNext, onStart })
           onDragEnd={onDragEnd}
         >
           {slides.map((sl, i) => (
-            <SlideItem key={sl.url} slide={sl} i={i} x={x} w={w} active={i === index} title={project.title} />
+            <SlideItem key={sl.url} slide={sl} i={i} x={x} w={w} h={h} active={i === index} title={project.title} />
           ))}
         </motion.div>
+        </div>
 
         {many && index > 0 && (
           <button onClick={(e) => { e.stopPropagation(); goTo(index - 1); }} aria-label="Previous" className="hidden md:flex absolute left-6 top-1/2 -translate-y-1/2 w-11 h-11 items-center justify-center rounded-full border border-white/10 bg-black/40 hover:bg-white/10 transition-colors"><ChevronLeft size={20} /></button>
@@ -763,7 +923,7 @@ const SlideViewer = ({ project, slides, onClose, nextProject, onNext, onStart })
       </div>
 
       {many && (
-        <div className="flex justify-center gap-2 pb-5" onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-center gap-2 pt-1 pb-3 md:pt-0 md:pb-5" onClick={(e) => e.stopPropagation()}>
           {slides.map((_, i) => (
             <button key={i} aria-label={`Go to ${i + 1}`} onClick={() => goTo(i)}
               className={`h-1.5 rounded-full transition-all duration-500 ${i === index ? 'w-6 bg-white' : 'w-1.5 bg-white/30 hover:bg-white/60'}`} />
@@ -771,7 +931,7 @@ const SlideViewer = ({ project, slides, onClose, nextProject, onNext, onStart })
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-4 px-5 md:px-10 py-4 md:py-5 border-t border-white/10 text-sm" onClick={(e) => e.stopPropagation()}>
+      <div className="flex items-center justify-between gap-4 px-5 md:px-10 py-3.5 md:py-5 border-t border-white/10 text-sm" onClick={(e) => e.stopPropagation()}>
         <button onClick={onStart} className="text-white/70 hover:text-white transition-colors text-left">Start a project like this</button>
         {nextProject && (
           <button onClick={onNext} className="group flex items-center gap-2 font-medium min-w-0">
@@ -923,11 +1083,13 @@ const ProjectCard = ({ project, onClick, showCategory = true, details = true }) 
   const slides = getSlides(project);
   const asSlides = opensAsSlides(project);
   const openSlides = useContext(SlidesContext);
+  const reduce = useReducedMotion();
   return (
     <motion.a
       href={pathFor('project', project)}
-      initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+      data-cursor={asSlides ? 'Open' : 'View'}
+      initial={reduce ? false : { opacity: 0, y: 56 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '0px 0px -40px 0px' }}
+      transition={{ duration: 0.9, ease: EASE_OUT }}
       className="group cursor-pointer flex flex-col gap-2.5 md:gap-3"
       onClick={(e) => {
         if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -935,8 +1097,11 @@ const ProjectCard = ({ project, onClick, showCategory = true, details = true }) 
         if (asSlides && openSlides) openSlides(project); else onClick(project);
       }}
     >
-      <div className="relative overflow-hidden rounded-none border border-white/5" style={{ aspectRatio: cardRatioOf(project), backgroundColor: COLORS.projectCardBg }}>
-        <ProjectMedia media={cardMedia} alt={project.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+      <TiltFrame
+        className="relative overflow-hidden rounded-none border border-white/5"
+        style={{ aspectRatio: cardRatioOf(project), backgroundColor: COLORS.projectCardBg }}
+        media={<ProjectMedia media={cardMedia} alt={project.title} className="w-full h-full object-cover transition-transform duration-700 ease-out md:scale-[1.01] group-hover:scale-[1.09]" />}
+      >
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity duration-500" />
         {showCategory && <div className="absolute top-1.5 left-1.5 md:top-3 md:left-3 px-1.5 py-[5px] bg-black/70 rounded-[2px] text-[9px] leading-none font-medium border border-white/10 uppercase tracking-normal text-white">{project.category}</div>}
         {asSlides && slides.length > 1 && (
@@ -944,15 +1109,10 @@ const ProjectCard = ({ project, onClick, showCategory = true, details = true }) 
         )}
         {!details && (
           <div className="hidden md:block absolute inset-x-0 bottom-0 px-4 pb-4 pt-20 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none bg-gradient-to-t from-black/70 via-black/30 to-transparent">
-            <h3 className="text-lg font-semibold tracking-tight leading-tight [text-shadow:0_1px_8px_rgba(0,0,0,0.6)]">{project.title}</h3>
+            <h3 className="text-lg font-semibold tracking-tight leading-tight translate-y-5 group-hover:translate-y-0 transition-transform duration-500 ease-out [text-shadow:0_1px_8px_rgba(0,0,0,0.6)]">{project.title}</h3>
           </div>
         )}
-        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10">
-          <div className="w-16 h-16 rounded-full flex items-center justify-center text-white transform scale-50 group-hover:scale-100 transition-transform duration-500 ease-out shadow-xl" style={{ backgroundColor: COLORS.projectCardHoverIconBg, boxShadow: `0 20px 25px -5px ${COLORS.projectCardHoverIconBg}4d` }}>
-            <ArrowUpRight size={24} />
-          </div>
-        </div>
-      </div>
+      </TiltFrame>
       {details && (
       <div>
         <h3 className="text-base md:text-2xl font-semibold tracking-tight leading-tight">{project.title}</h3>
@@ -994,6 +1154,8 @@ const MasonryGrid = ({ projects, onSelect, showCategory = true, details = true }
   const phone = useIsPhone();
   const titleH = details ? 0.2 : 0;
   const gapY = details ? 'gap-y-5 md:gap-y-6' : 'gap-y-2';
+  const gridRef = useRef(null);
+  const drift = useParallaxY(gridRef, 90, 0, ['start end', 'end end']);
   const card = (p) => <ProjectCard key={p.id} project={p} onClick={onSelect} showCategory={showCategory} details={details} />;
   const masonry = (list, n) => {
     const cols = Array.from({ length: n }, () => ({ h: 0, items: [] }));
@@ -1003,9 +1165,9 @@ const MasonryGrid = ({ projects, onSelect, showCategory = true, details = true }
       target.h += 1 / cardRatioOf(p) + titleH;
     });
     return (
-      <div className="flex items-start gap-x-2">
+      <div ref={gridRef} className="flex items-start gap-x-2">
         {cols.map((c, i) => (
-          <div key={i} className={`flex-1 min-w-0 flex flex-col ${gapY}`}>{c.items.map(card)}</div>
+          <motion.div key={i} style={i === 1 && n === 3 && list.length > 3 ? { y: drift } : undefined} className={`flex-1 min-w-0 flex flex-col ${gapY}`}>{c.items.map(card)}</motion.div>
         ))}
       </div>
     );
@@ -1117,56 +1279,19 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
   );
 };
 
-// "What we do": one row per project category. Names, order and descriptions come from
-// Project Categories in the CMS; the artwork is that category's first project.
-const ServicesSection = ({ onSelect }) => {
-  const services = CATEGORIES.map((c) => {
-    const projects = PROJECTS.filter((p) => p.category === c.name);
-    return { name: c.name, description: c.description, count: projects.length, image: projects[0] && getThumbnail(projects[0]) };
-  }).filter((s) => s.count > 0);
-  const [active, setActive] = useState(0);
-  if (!services.length) return null;
-  return (
-    <section className="px-6 pt-8 pb-24 md:pb-32 max-w-[1400px] mx-auto">
-      <h2 className="text-4xl md:text-5xl font-bold tracking-tight mb-10 md:mb-16">What We Do</h2>
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-x-16 items-stretch">
-        {/* Artwork panel (tablet/desktop): follows the row being pointed at */}
-        <div aria-hidden className="hidden md:block md:col-span-5 relative min-h-[480px] overflow-hidden border border-white/5" style={{ backgroundColor: COLORS.projectCardBg }}>
-          {services.map((s, i) => (
-            <div key={s.name} className={`absolute inset-0 transition-opacity duration-500 ${i === active ? 'opacity-100' : 'opacity-0'}`}>
-              <SafeImage src={s.image} alt="" loading="lazy" sizes="42vw" className="w-full h-full object-cover" />
-            </div>
-          ))}
-        </div>
-        <ul className="md:col-span-7 border-b border-white/10">
-          {services.map((s, i) => (
-            <li key={s.name} className="border-t border-white/10">
-              <PageLink
-                href={pathFor('work', null, s.name)}
-                onNavigate={() => onSelect(s.name)}
-                onMouseEnter={() => setActive(i)}
-                onFocus={() => setActive(i)}
-                className="group flex items-center gap-4 md:gap-8 py-6 md:py-8"
-              >
-                <span className="md:hidden w-16 h-20 shrink-0 overflow-hidden" style={{ backgroundColor: COLORS.projectCardBg }}>
-                  <SafeImage src={s.image} alt="" loading="lazy" sizes="64px" className="w-full h-full object-cover" />
-                </span>
-                <span className="flex-1 min-w-0">
-                  <span className={`block text-xl md:text-4xl font-semibold tracking-tight transition-colors duration-300 ${i === active ? 'md:text-white' : 'md:text-white/50'}`}>{s.name}</span>
-                  {s.description && <span className="block text-white/60 text-sm md:text-base leading-relaxed mt-1.5 md:mt-3 max-w-lg">{s.description}</span>}
-                </span>
-                <span className="hidden md:block text-sm text-white/50 whitespace-nowrap">{s.count} {s.count === 1 ? 'project' : 'projects'}</span>
-                <ArrowUpRight className="shrink-0 w-5 h-5 md:w-6 md:h-6 text-white/50 group-hover:text-white transition-colors duration-300" strokeWidth={1.75} />
-              </PageLink>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
+// Tells the card where the mouse is, so its light can follow (see .spot in index.css)
+const spotlight = (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
+  e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
 };
-
 const ProcessSection = () => {
+  // The two poster strips also slide with the scroll, in opposite directions
+  const stripsRef = useRef(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: stripsRef, offset: ['start end', 'end start'] });
+  const slideA = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [0, -320]);
+  const slideB = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [-320, 0]);
   const steps = [
     { title: 'Discover', desc: 'Deep dive into brand ethos, objectives, and market landscape to find the unique angle.' },
     { title: 'Strategy', desc: 'Architecting a roadmap that aligns creative vision with tangible business outcomes.' },
@@ -1182,14 +1307,15 @@ const ProcessSection = () => {
   return (
     <section className="py-24 overflow-hidden" style={{ backgroundColor: COLORS.processSectionBg }}>
       <div className="max-w-[1400px] mx-auto px-6 mb-24">
-        <h2 className="text-4xl md:text-5xl font-bold mb-16 tracking-tight">Our Process</h2>
+        <RiseText text="Our Process" className="text-4xl md:text-5xl font-bold mb-16 tracking-tight" />
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
           {steps.map((step, i) => (
             <motion.div
               key={step.title}
-              initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-              transition={{ delay: i * 0.1 }}
-              className="p-8 rounded-[8px] border border-white/5 hover:border-[var(--process-hover-border)]/30 transition-colors group"
+              initial={{ opacity: 0, y: 48 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+              transition={{ duration: 0.9, delay: i * 0.1, ease: EASE_OUT }}
+              onPointerMove={spotlight}
+              className="spot relative overflow-hidden p-8 rounded-[8px] border border-white/5 hover:border-[var(--process-hover-border)]/30 transition-colors group"
               style={{ backgroundColor: COLORS.processCardBg, '--process-hover-border': COLORS.processCardHoverBorder }}
             >
               <div className="text-5xl font-light text-white/10 mb-6 group-hover:text-[var(--process-hover-border)]/50 transition-colors">0{i + 1}</div>
@@ -1201,10 +1327,10 @@ const ProcessSection = () => {
       </div>
 
       <div className="max-w-[1400px] mx-auto px-6">
-        <div className="overflow-hidden" style={FADE_SIDES}>
+        <div ref={stripsRef} className="overflow-hidden" style={FADE_SIDES}>
           <div className="flex flex-col gap-2 py-8" style={FADE_VERTICAL}>
-            <MarqueeRow items={rowA} duration={130} />
-            <MarqueeRow items={rowB} duration={150} reverse />
+            <motion.div style={{ x: slideA }}><MarqueeRow items={rowA} duration={130} /></motion.div>
+            <motion.div style={{ x: slideB }}><MarqueeRow items={rowB} duration={150} reverse /></motion.div>
           </div>
         </div>
       </div>
@@ -1216,10 +1342,8 @@ const PushingBoundariesSection = () => {
   return (
     <section className="py-32 px-6 relative overflow-hidden border-y border-white/5" style={{ backgroundColor: COLORS.boundariesSectionBg }}>
       <div className="max-w-[1400px] mx-auto text-center flex flex-col items-center">
-        <h2 className="text-4xl md:text-6xl font-bold mb-8 tracking-tight max-w-3xl">Pushing visual boundaries.</h2>
-        <p className="text-lg text-white/70 leading-relaxed max-w-2xl font-light">
-          GB Studios was founded on a simple principle: aesthetic excellence combined with strategic rigor. We are a collective of directors, designers, and technologists who believe that every brand deserves to move beautifully.
-        </p>
+        <RiseText text="Pushing visual boundaries." className="text-4xl md:text-6xl font-bold mb-8 tracking-tight max-w-3xl" />
+        <LitText className="text-lg md:text-2xl leading-relaxed max-w-3xl font-light" text="GB Studios was founded on a simple principle: aesthetic excellence combined with strategic rigor. We are a collective of directors, designers, and technologists who believe that every brand deserves to move beautifully." />
       </div>
     </section>
   );
@@ -1377,10 +1501,26 @@ const TestimonialsMarquee = () => {
 };
 
 // Closing invitation above the footer, on the same gradient that used to be an empty band.
-const ClosingCTA = ({ title, onStart }) => (
-  <section className="px-6 min-h-[429px] md:min-h-[640px] flex items-center justify-center text-center" style={{ background: ENDING_GRADIENT_SOFT }}>
-    <div className="w-full max-w-5xl py-20">
-      <h2 className="text-4xl md:text-6xl font-bold tracking-tight mb-4 md:mb-6">{title}</h2>
+const ClosingCTA = ({ title, onStart }) => {
+  const mouse = useMouseEffects();
+  const gx = useMotionValue(0);
+  const gy = useMotionValue(0);
+  const glowX = useSpring(gx, { stiffness: 60, damping: 20 });
+  const glowY = useSpring(gy, { stiffness: 60, damping: 20 });
+  const [lit, setLit] = useState(false);
+  const move = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    gx.set(e.clientX - r.left); gy.set(e.clientY - r.top);
+    if (!lit) { glowX.jump(e.clientX - r.left); glowY.jump(e.clientY - r.top); setLit(true); }
+  };
+  return (
+  <section onPointerMove={mouse ? move : undefined} onPointerLeave={() => setLit(false)} className="relative overflow-hidden px-6 min-h-[429px] md:min-h-[640px] flex items-center justify-center text-center" style={{ background: ENDING_GRADIENT_SOFT }}>
+    {/* Warm light from the brand gradient that follows the mouse */}
+    {mouse && <motion.div aria-hidden className={`absolute left-0 top-0 pointer-events-none transition-opacity duration-700 ${lit ? 'opacity-100' : 'opacity-0'}`} style={{ x: glowX, y: glowY }}>
+      <div className="w-[760px] h-[760px] -ml-[380px] -mt-[380px]" style={{ background: 'radial-gradient(closest-side, rgba(255,90,26,0.42), rgba(224,69,122,0.2) 45%, rgba(224,69,122,0) 100%)' }} />
+    </motion.div>}
+    <div className="relative w-full max-w-5xl py-20">
+      <RiseText text={title} className="text-4xl md:text-6xl font-bold tracking-tight mb-4 md:mb-6" />
       <p className="text-white/70 text-lg md:text-xl font-light mb-8 md:mb-10 max-w-xl mx-auto">Tell us what you have in mind and when you need it. We'll take it from there.</p>
       <div className="flex flex-col sm:flex-row gap-4 justify-center">
         <MagneticButton arrow centerOnPhone magnetic={false} className="w-full sm:w-auto sm:min-w-[230px]" onClick={onStart}>Start a project</MagneticButton>
@@ -1388,7 +1528,8 @@ const ClosingCTA = ({ title, onStart }) => (
       </div>
     </div>
   </section>
-);
+  );
+};
 
 // --- DYNAMIC PROJECT PAGE BUILDER ---
 
@@ -1847,68 +1988,106 @@ const ProjectDetailPage = ({ project, onBack, onAllProjects, onSelectProject }) 
 
 // --- DEDICATED ABOUT PAGE ---
 
+const paragraphs = (text) => String(text || '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+
+// Three real pieces of work, each from a different category, drifting at different speeds.
+const AboutWork = ({ onNavigate }) => {
+  const openSlides = useContext(SlidesContext);
+  const picks = CATEGORIES.map((c) => PROJECTS.find((p) => p.category === c.name && getThumbnail(p) !== FALLBACK_IMAGE)).filter(Boolean).slice(0, 3);
+  if (picks.length < 3) return null;
+  const drift = [30, 90, 55];
+  const drop = ['', 'mt-14 md:mt-40', 'mt-5 md:mt-16'];
+  return (
+    <section aria-label="Some of our work" className="px-6 py-16 md:py-28 overflow-hidden">
+      <div className="max-w-[1400px] mx-auto grid grid-cols-3 gap-2 md:gap-6 items-start">
+        {picks.map((p, i) => (
+          <Drift key={p.id} amount={drift[i]} className={drop[i]}>
+            <PageLink href={pathFor('project', p)} onNavigate={() => (opensAsSlides(p) && openSlides ? openSlides(p) : onNavigate('project', p))} aria-label={p.title} data-cursor="Open" className="block">
+              <TiltFrame className="overflow-hidden" style={{ aspectRatio: cardRatioOf(p), backgroundColor: COLORS.projectCardBg }} media={<SafeImage src={getThumbnail(p)} alt={p.title} sizes="33vw" className="w-full h-full object-cover scale-[1.08]" />} />
+            </PageLink>
+          </Drift>
+        ))}
+      </div>
+    </section>
+  );
+};
+
 const AboutPage = ({ onNavigate }) => {
   // Independent from the home hero: set in About Page > About Page Background
   const aboutMedia = resolveHeroMedia(ABOUT_CMS.heroMedia);
   const aboutRef = useRef(null);
-  const aboutY = useParallaxY(aboutRef, 0, 80, ['start start', 'end start']);
+  const aboutY = useParallaxY(aboutRef, 0, 220, ['start start', 'end start']);
+  const why = paragraphs(ABOUT_CMS.whyWeExist);
+  const goal = paragraphs(ABOUT_CMS.ourGoal);
+  // The goal is written as a lead-in, one short line, then the detail. The short line gets the big type.
+  const intro = goal.length > 1 && goal[0].endsWith(':') ? goal[0] : '';
+  const [goalLine, ...goalRest] = intro ? goal.slice(1) : goal;
+  const [message, ...messageRest] = paragraphs(ABOUT_CMS.founder.message);
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-h-screen" style={{ backgroundColor: COLORS.aboutPageBg }}>
-      <section ref={aboutRef} className="relative overflow-hidden pt-40 pb-24 px-6 border-b border-white/5" style={{ backgroundColor: COLORS.aboutHeroSectionBg }}>
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ backgroundColor: COLORS.aboutPageBg }}>
+      {/* Opening: headline sits at the bottom of a full-height frame, like the home page */}
+      <section ref={aboutRef} className="relative overflow-hidden min-h-[86svh] md:min-h-screen flex items-end pt-36 pb-14 md:pb-20 px-6" style={{ backgroundColor: COLORS.aboutHeroSectionBg }}>
         {aboutMedia && (
           <>
-            <motion.div className="absolute inset-0 z-0" style={{ y: aboutY, scale: 1.18 }}>
+            <motion.div className="absolute inset-0 z-0" style={{ y: aboutY, scale: 1.06 }}>
               <UniversalMedia media={aboutMedia} className="w-full h-full object-cover opacity-90" autoPlayInView={true} />
             </motion.div>
-            {/* Same soft fade-up as the home hero, plus a light overall dim for text readability */}
-            <div className="absolute inset-0 z-10 pointer-events-none" style={{ background: `linear-gradient(to top, rgba(0,0,0,${HERO_DARKEN_BOTTOM}), rgba(0,0,0,0.2))` }} />
-            <div className="absolute inset-0 z-10 pointer-events-none" style={{ background: `linear-gradient(to top, ${COLORS.aboutPageBg}, transparent 40%)` }} />
+            <div className="absolute inset-0 z-10 pointer-events-none" style={{ background: `linear-gradient(to top, ${COLORS.aboutPageBg} 0%, rgba(5,5,5,0.72) 38%, rgba(0,0,0,0.12) 100%)` }} />
           </>
         )}
-        <div className="relative z-20 max-w-[1400px] mx-auto">
-          <h1 className="text-5xl md:text-8xl font-bold tracking-tighter mb-8 max-w-4xl leading-[1.1]"><span className="seq-mask"><span style={{ '--d': '120ms' }}>{ABOUT_CMS.heroTitle}</span></span></h1>
-          <p className="text-lg md:text-3xl text-white/60 font-light max-w-3xl leading-relaxed seq" style={{ '--d': '380ms' }}>{ABOUT_CMS.heroSubtitle}</p>
+        <div className="relative z-20 w-full max-w-[1400px] mx-auto grid md:grid-cols-12 gap-x-6 gap-y-7 items-end">
+          <RiseText as="h1" text={ABOUT_CMS.heroTitle} delay={0.12} className="md:col-span-8 text-[2.6rem] md:text-6xl lg:text-7xl font-bold tracking-tighter leading-[1.05]" />
+          <p className="md:col-span-4 lg:col-span-3 lg:col-start-10 text-base md:text-lg text-white/75 leading-relaxed seq" style={{ '--d': '700ms' }}>{ABOUT_CMS.heroSubtitle}</p>
         </div>
       </section>
 
-      {(ABOUT_CMS.whyWeExist || ABOUT_CMS.ourGoal) && (
-        <section className="py-32 px-6 border-b border-white/5">
-          <div className="max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-16">
-            {ABOUT_CMS.whyWeExist && (
-              <div>
-                <h2 className="text-sm font-bold uppercase tracking-widest mb-6" style={{ color: COLORS.aboutSectionLabel }}>Why We Exist</h2>
-                <p className="text-xl md:text-3xl font-light leading-[1.6] md:leading-relaxed">{ABOUT_CMS.whyWeExist}</p>
-              </div>
-            )}
-            {ABOUT_CMS.ourGoal && (
-              <div>
-                <h2 className="text-sm font-bold uppercase tracking-widest mb-6" style={{ color: COLORS.aboutSectionLabel }}>Our Goal</h2>
-                <p className="text-xl md:text-3xl font-light leading-[1.6] md:leading-relaxed">{ABOUT_CMS.ourGoal}</p>
+      {why.length > 0 && (
+        <section className="px-6 pt-20 md:pt-40 pb-10 md:pb-16">
+          <div className="max-w-[1400px] mx-auto grid md:grid-cols-12 gap-x-6 gap-y-6">
+            <div className="md:col-span-4"><RiseText text="Why we exist" className="md:sticky md:top-32 text-2xl md:text-3xl font-semibold tracking-tight" /></div>
+            <div className="md:col-span-8">
+              <LitText text={why[0]} className="text-[1.65rem] md:text-5xl font-semibold tracking-tight leading-[1.25] md:leading-[1.18]" />
+              {why.slice(1).map((p, i) => <Reveal key={i}><p className="mt-8 md:mt-12 text-base md:text-xl text-white/70 leading-relaxed max-w-2xl">{p}</p></Reveal>)}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <AboutWork onNavigate={onNavigate} />
+
+      {goalLine && (
+        <section className="px-6 py-20 md:py-36">
+          <div className="max-w-[1400px] mx-auto">
+            <RiseText text={intro ? intro.replace(/:$/, '') : 'Our goal'} className="text-2xl md:text-3xl font-semibold tracking-tight mb-5 md:mb-8" />
+            <LitText text={goalLine} className="text-[2.6rem] md:text-7xl lg:text-8xl font-bold tracking-tighter leading-[1.05] max-w-[14em]" />
+            {goalRest.length > 0 && (
+              <div className="mt-10 md:mt-16 grid md:grid-cols-12 gap-x-6 gap-y-5">
+                {goalRest.map((p, i) => <Reveal key={i} delay={i * 0.1} className={`md:col-span-4 ${i % 2 === 0 ? 'md:col-start-5' : ''}`}><p className="text-base md:text-lg text-white/70 leading-relaxed">{p}</p></Reveal>)}
               </div>
             )}
           </div>
         </section>
       )}
 
-      <section className="py-32 px-6">
-        <div className="max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-12 gap-16 items-center md:items-start">
-          <div className="md:col-span-5 relative">
-            <div className="aspect-[4/5] rounded-[8px] overflow-hidden border border-white/5">
-              <SafeImage src={ABOUT_CMS.founder.image} alt={ABOUT_CMS.founder.name} sizes="(max-width: 767px) 100vw, 42vw" className="w-full h-full object-cover" />
+      {/* Founder: the photo stays in view while the message scrolls past */}
+      <section className="px-6 py-16 md:py-32">
+        <div className="max-w-[1400px] mx-auto grid md:grid-cols-12 gap-x-6 gap-y-10">
+          <div className="md:col-span-5">
+            <div className="md:sticky md:top-28">
+              <DriftImage src={ABOUT_CMS.founder.image} alt={ABOUT_CMS.founder.name} ratio="4 / 5" className="rounded-[8px] md:max-h-[calc(100vh-9rem)] w-full" />
             </div>
           </div>
-          <div className="md:col-span-7">
-            <h3 className="text-4xl md:text-6xl font-bold tracking-tight leading-none md:-mt-[0.1em] mb-4">{ABOUT_CMS.founder.name}</h3>
-            <p className="text-white/50 text-lg uppercase tracking-widest mb-10">{ABOUT_CMS.founder.title}</p>
-            <Quote size={40} className="text-white/10 mb-6" />
-            <p className="text-xl md:text-3xl font-light leading-[1.6] md:leading-relaxed mb-8">"{ABOUT_CMS.founder.message}"</p>
-            <MagneticButton variant="secondary" onClick={() => onNavigate('contact')}>Get in touch</MagneticButton>
+          <div className="md:col-span-6 md:col-start-7 md:py-10">
+            <RiseText text={ABOUT_CMS.founder.name} className="text-4xl md:text-6xl font-bold tracking-tight leading-none" />
+            <p className="mt-3 md:mt-4 text-white/60 text-base md:text-lg">{ABOUT_CMS.founder.title}</p>
+            <LitText as="blockquote" text={message} className="mt-10 md:mt-20 text-2xl md:text-4xl font-semibold tracking-tight leading-[1.3] md:leading-[1.22]" />
+            {messageRest.map((p, i) => <Reveal key={i}><p className="mt-6 md:mt-9 text-base md:text-xl text-white/70 leading-relaxed">{p}</p></Reveal>)}
+            <MagneticButton variant="secondary" className="mt-10 md:mt-14" onClick={() => onNavigate('contact')}>Get in touch</MagneticButton>
           </div>
         </div>
       </section>
 
-      <div style={{ background: ENDING_GRADIENT_SOFT }}>
       {ABOUT_CMS.showCollective !== false && TEAM.length > 0 && (
       <section className="py-32 px-6">
         <div className="max-w-[1400px] mx-auto">
@@ -1935,13 +2114,7 @@ const AboutPage = ({ onNavigate }) => {
       </section>
       )}
 
-      <section className="pt-16 pb-32 md:pt-20 md:pb-64 px-6 text-center">
-        <div className="max-w-5xl mx-auto">
-          <h2 className="text-4xl md:text-6xl md:whitespace-nowrap font-bold tracking-tight mb-7 md:mb-9">Ready to elevate<br className="md:hidden" /> your brand?</h2>
-          <BigCTA onClick={() => onNavigate('start')}>Start a project</BigCTA>
-        </div>
-      </section>
-      </div>
+      <ClosingCTA title="Ready to elevate your brand?" onStart={() => onNavigate('start')} />
     </motion.div>
   );
 };
@@ -2410,7 +2583,7 @@ const App = () => {
 
   return (
     <SlidesContext.Provider value={openSlides}>
-    <div className="min-h-screen text-white font-sans overflow-x-hidden" style={{ backgroundColor: COLORS.pageBackground }}>
+    <div className="min-h-screen text-white font-sans page-clip" style={{ backgroundColor: COLORS.pageBackground }}>
       <style>{`::selection { background-color: ${COLORS.textSelectionBackground}; color: #fff; }`}</style>
       {/* Floating glass nav: a wide, softly translucent bar with slightly rounded
           corners. Desktop layout is logo | links (centred) | Start Project button. */}
@@ -2419,9 +2592,9 @@ const App = () => {
         <PageLink href="/" onNavigate={goHomeTop} aria-label="GB Studios home" className="cursor-pointer justify-self-start"><Logo variant="nav" /></PageLink>
 
         <div className="hidden md:flex items-center gap-8 text-sm font-medium" style={{ '--nav-active': COLORS.navLinkActive }}>
-          <PageLink href="/work" onNavigate={() => navigate('work')} className={`hover:text-[var(--nav-active)] transition-colors ${onWork ? 'text-[var(--nav-active)]' : ''}`}>Work</PageLink>
-          <PageLink href="/about" onNavigate={() => navigate('about')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'about' ? 'text-[var(--nav-active)]' : ''}`}>About</PageLink>
-          <PageLink href="/contact" onNavigate={() => navigate('contact')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'contact' ? 'text-[var(--nav-active)]' : ''}`}>Contact</PageLink>
+          <PageLink href="/work" onNavigate={() => navigate('work')} className={`group hover:text-[var(--nav-active)] transition-colors ${onWork ? 'text-[var(--nav-active)]' : ''}`}><RollLabel>Work</RollLabel></PageLink>
+          <PageLink href="/about" onNavigate={() => navigate('about')} className={`group hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'about' ? 'text-[var(--nav-active)]' : ''}`}><RollLabel>About</RollLabel></PageLink>
+          <PageLink href="/contact" onNavigate={() => navigate('contact')} className={`group hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'contact' ? 'text-[var(--nav-active)]' : ''}`}><RollLabel>Contact</RollLabel></PageLink>
         </div>
 
         <div className="hidden md:flex justify-end">
@@ -2459,7 +2632,6 @@ const App = () => {
               <Hero onNavigate={navigate} />
               <BrandTicker />
               <WorkSection limit={6} onViewAll={(cat) => navigate('work', null, cat)} onProjectSelect={(p) => navigate('project', p)} />
-              <ServicesSection onSelect={(cat) => navigate('work', null, cat)} />
               <ProcessSection />
               <PushingBoundariesSection />
               <TestimonialsMarquee />
@@ -2488,19 +2660,19 @@ const App = () => {
             <div>
               <h4 className="font-semibold mb-4 md:mb-6">Studio</h4>
               <ul className="space-y-3 text-white/60">
-                <li><PageLink href="/work" onNavigate={() => navigate('work')} className="hover:text-white transition-colors">Work</PageLink></li>
-                <li><PageLink href="/about" onNavigate={() => navigate('about')} className="hover:text-white transition-colors">About</PageLink></li>
-                <li><PageLink href="/contact" onNavigate={() => navigate('contact')} className="hover:text-white transition-colors">Contact</PageLink></li>
+                <li><PageLink href="/work" onNavigate={() => navigate('work')} className="line-link hover:text-white transition-colors">Work</PageLink></li>
+                <li><PageLink href="/about" onNavigate={() => navigate('about')} className="line-link hover:text-white transition-colors">About</PageLink></li>
+                <li><PageLink href="/contact" onNavigate={() => navigate('contact')} className="line-link hover:text-white transition-colors">Contact</PageLink></li>
               </ul>
             </div>
             <div>
               <h4 className="font-semibold mb-4 md:mb-6">Connect</h4>
               <ul className="space-y-3 text-white/60">
                 {SOCIAL_LINKS.filter(({ key }) => socialUrl(key)).map(({ key, label }) => (
-                  <li key={key}><SocialLink href={socialUrl(key)} className="hover:text-white transition-colors">{label}</SocialLink></li>
+                  <li key={key}><SocialLink href={socialUrl(key)} className="line-link hover:text-white transition-colors">{label}</SocialLink></li>
                 ))}
-                {whatsappUrl() && <li><SocialLink href={whatsappUrl()} className="hover:text-white transition-colors">WhatsApp</SocialLink></li>}
-                {SITE.contactEmail && <li><a href={`mailto:${SITE.contactEmail}`} className="hover:text-white transition-colors">Email</a></li>}
+                {whatsappUrl() && <li><SocialLink href={whatsappUrl()} className="line-link hover:text-white transition-colors">WhatsApp</SocialLink></li>}
+                {SITE.contactEmail && <li><a href={`mailto:${SITE.contactEmail}`} className="line-link hover:text-white transition-colors">Email</a></li>}
               </ul>
             </div>
           </div>
@@ -2514,6 +2686,7 @@ const App = () => {
           <p>&copy; {new Date().getFullYear()} GB Studios. All rights reserved.</p>
         </div>
       </footer>
+      <CursorLabel />
       {/* No exit animation on purpose: after swapping projects inside the viewer it could wait
           forever for a fade-out and leave the page locked. Closing is instant instead. */}
       {slidesProject && <SlideViewer key="viewer" project={slidesProject} slides={getSlides(slidesProject)} onClose={closeSlides} nextProject={nextSlides} onNext={showNextSlides} onStart={() => navigate('start', null, slidesProject.category)} />}
