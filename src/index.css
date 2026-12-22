@@ -2,6 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Page width. Laptops: 1280px. Bigger screens: 86% of the screen, so a monitor is filled
+   instead of leaving wide empty sides, up to 2200px. Text and spacing grow gently with it. */
+:root { --page: clamp(1280px, 86vw, 2200px); }
+@media (min-width: 1440px) { html { font-size: clamp(16px, calc(10px + 0.4167vw), 22px); } }
+
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   background-color: #050505;

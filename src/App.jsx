@@ -12,8 +12,9 @@ import {
 } from './content/loadContent.js';
 
 // --- PAGE WIDTH ---
-// Everything lines up on one 1280px content width. Boxes that carry their own 24px side
-// padding use max-w-[1328px] (1280 + 24 + 24); boxes inside a padded section use max-w-[1280px].
+// Everything lines up on one content width, --page in src/index.css: 1280px on laptops,
+// growing with the screen on big monitors. Boxes that carry their own side padding use
+// max-w-page-pad; boxes inside a padded section use max-w-page.
 
 // --- THEME ---
 // Hero darkening: 0 = no darkening at all, 1 = solid black at the bottom.
@@ -26,7 +27,7 @@ const HERO_DARKEN_BOTTOM = 0.5;
 const TICKER_LOGO_OPACITY = 0.4; // no longer used: ticker logos now show in full colour
 
 // Edge fade for moving strips. It sits on a box that is the same width as the
-// site's content (max-w-[1328px] + px-6), so the fade lines up with the titles
+// site's content (max-w-page-pad + px-6), so the fade lines up with the titles
 // and cards instead of the screen edges. Works on any background (colour or image).
 const FADE_MASK = {
   WebkitMaskImage: 'linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%)',
@@ -397,38 +398,10 @@ const CursorLabel = () => {
   return (
     <motion.div aria-hidden className="fixed left-0 top-0 z-[60] pointer-events-none" style={{ x: sx, y: sy }}>
       <motion.span
-        className="absolute -left-11 -top-11 w-[88px] h-[88px] rounded-full border border-white/30 bg-black/30 backdrop-blur-[7px] backdrop-saturate-150 shadow-[inset_0_1px_1px_rgba(255,255,255,0.35),0_8px_32px_rgba(0,0,0,0.25)] text-white text-sm font-semibold [text-shadow:0_1px_6px_rgba(0,0,0,0.55)] flex items-center justify-center"
+        className="absolute -left-[31px] -top-[31px] w-[62px] h-[62px] rounded-full border border-white/30 bg-black/30 backdrop-blur-[7px] backdrop-saturate-150 shadow-[inset_0_1px_1px_rgba(255,255,255,0.35),0_8px_32px_rgba(0,0,0,0.25)] text-white text-[13px] font-semibold [text-shadow:0_1px_6px_rgba(0,0,0,0.55)] flex items-center justify-center"
         initial={false} animate={{ scale: label ? 1 : 0 }} transition={{ duration: 0.35, ease: EASE_OUT }}
       >{last.current}</motion.span>
     </motion.div>
-  );
-};
-
-// Leans a card towards the mouse while the picture inside slides the other way.
-const TiltFrame = ({ className = '', style, media, children }) => {
-  const on = useMouseEffects();
-  const px = useMotionValue(0);
-  const py = useMotionValue(0);
-  const soft = { stiffness: 170, damping: 20, mass: 0.4 };
-  const sx = useSpring(px, soft);
-  const sy = useSpring(py, soft);
-  const rotateY = useTransform(sx, [-0.5, 0.5], [-7, 7]);
-  const rotateX = useTransform(sy, [-0.5, 0.5], [7, -7]);
-  const mx = useTransform(sx, [-0.5, 0.5], ['2.5%', '-2.5%']);
-  const my = useTransform(sy, [-0.5, 0.5], ['2.5%', '-2.5%']);
-  const move = (e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    px.set((e.clientX - r.left) / r.width - 0.5);
-    py.set((e.clientY - r.top) / r.height - 0.5);
-  };
-  const leave = () => { px.set(0); py.set(0); };
-  return (
-    <div onPointerMove={on ? move : undefined} onPointerLeave={on ? leave : undefined} style={{ perspective: 900 }}>
-      <motion.div className={className} style={on ? { ...style, rotateX, rotateY } : style}>
-        <motion.div className="w-full h-full" style={on ? { x: mx, y: my } : undefined}>{media}</motion.div>
-        {children}
-      </motion.div>
-    </div>
   );
 };
 
@@ -541,7 +514,7 @@ const UniversalMedia = ({ media, className, muted = true, loop = true, controls 
     );
   }
 
-  return <SafeImage src={media.url} alt={media.title || "Media"} className={className} loading="lazy" sizes="(max-width: 767px) 100vw, 1280px" />;
+  return <SafeImage src={media.url} alt={media.title || "Media"} className={className} loading="lazy" sizes="(max-width: 767px) 100vw, 86vw" />;
 };
 
 // Card thumbnail / page banner: image, GIF or video, chosen per project in the CMS.
@@ -633,7 +606,7 @@ const Hero = ({ onNavigate }) => {
           section below it. Independent from the darkening overlay above. */}
       <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#050505] via-transparent to-transparent pointer-events-none" />
 
-      <div className={`relative z-20 px-6 w-full h-full max-w-[1328px] mx-auto flex flex-col ${getAlignmentClasses(SITE.hero.alignment)}`}>
+      <div className={`relative z-20 px-6 w-full h-full max-w-page-pad mx-auto flex flex-col ${getAlignmentClasses(SITE.hero.alignment)}`}>
         <motion.div className="max-w-4xl lg:max-w-none" style={{ y: textY, opacity: textOpacity }}>
           <h1 className="text-5xl md:text-7xl lg:text-[4.5rem] lg:whitespace-nowrap font-bold tracking-tighter mb-4 leading-[1] text-white drop-shadow-xl">
             {SITE.hero.headline.split(' ').map((word, i) => (
@@ -762,7 +735,7 @@ const BrandTicker = () => {
 
   return (
     <div className="py-8 border-y border-white/5" style={{ backgroundColor: COLORS.tickerBg }}>
-      <div className="max-w-[1328px] mx-auto px-6">
+      <div className="max-w-page-pad mx-auto px-6">
         <div className="overflow-hidden flex" style={FADE_MASK}>
           <motion.div
             animate={{ x: ["0%", "-50%"] }}
@@ -1094,11 +1067,8 @@ const ProjectCard = ({ project, onClick, showCategory = true, details = true }) 
         if (asSlides && openSlides) openSlides(project); else onClick(project);
       }}
     >
-      <TiltFrame
-        className="relative overflow-hidden rounded-none border border-white/5"
-        style={{ aspectRatio: cardRatioOf(project), backgroundColor: COLORS.projectCardBg }}
-        media={<ProjectMedia media={cardMedia} alt={project.title} className="w-full h-full object-cover transition-transform duration-700 ease-out md:scale-[1.01] group-hover:scale-[1.09]" />}
-      >
+      <div className="relative overflow-hidden rounded-none border border-white/5" style={{ aspectRatio: cardRatioOf(project), backgroundColor: COLORS.projectCardBg }}>
+        <ProjectMedia media={cardMedia} alt={project.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity duration-500" />
         {showCategory && <div className="absolute top-1.5 left-1.5 md:top-3 md:left-3 px-1.5 py-[5px] bg-black/70 rounded-[2px] text-[9px] leading-none font-medium border border-white/10 uppercase tracking-normal text-white">{project.category}</div>}
         {asSlides && slides.length > 1 && (
@@ -1109,7 +1079,7 @@ const ProjectCard = ({ project, onClick, showCategory = true, details = true }) 
             <h3 className="text-lg font-semibold tracking-tight leading-tight translate-y-5 group-hover:translate-y-0 transition-transform duration-500 ease-out [text-shadow:0_1px_8px_rgba(0,0,0,0.6)]">{project.title}</h3>
           </div>
         )}
-      </TiltFrame>
+      </div>
       {details && (
       <div>
         <h3 className="text-base md:text-2xl font-semibold tracking-tight leading-tight">{project.title}</h3>
@@ -1230,7 +1200,7 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
   );
 
   return (
-    <section id="work" className={`px-6 max-w-[1328px] mx-auto min-h-screen ${standalone ? 'pt-36 pb-24' : 'py-24'}`}>
+    <section id="work" className={`px-6 max-w-page-pad mx-auto min-h-screen ${standalone ? 'pt-36 pb-24' : 'py-24'}`}>
       <div className="flex flex-col mb-16 gap-8">
         <Heading
           className={`text-4xl md:text-6xl font-bold tracking-tight pb-2 max-w-max bg-clip-text text-transparent ${standalone ? 'seq' : ''}`}
@@ -1301,7 +1271,7 @@ const ProcessSection = () => {
 
   return (
     <section className="py-24 overflow-hidden" style={{ backgroundColor: COLORS.processSectionBg }}>
-      <div className="max-w-[1328px] mx-auto px-6 mb-24">
+      <div className="max-w-page-pad mx-auto px-6 mb-24">
         <RiseText text="Our Process" className="text-4xl md:text-5xl font-bold mb-16 tracking-tight" />
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
           {steps.map((step, i) => (
@@ -1321,7 +1291,7 @@ const ProcessSection = () => {
         </div>
       </div>
 
-      <div className="max-w-[1328px] mx-auto px-6">
+      <div className="max-w-page-pad mx-auto px-6">
         <div ref={stripsRef} className="overflow-hidden" style={FADE_SIDES}>
           <div className="flex flex-col gap-2 py-8" style={FADE_VERTICAL}>
             <motion.div style={{ x: slideA }}><MarqueeRow items={rowA} duration={130} /></motion.div>
@@ -1336,7 +1306,7 @@ const ProcessSection = () => {
 const PushingBoundariesSection = () => {
   return (
     <section className="py-32 px-6 relative overflow-hidden border-y border-white/5" style={{ backgroundColor: COLORS.boundariesSectionBg }}>
-      <div className="max-w-[1280px] mx-auto text-center flex flex-col items-center">
+      <div className="max-w-page mx-auto text-center flex flex-col items-center">
         <RiseText text="Pushing visual boundaries." className="text-4xl md:text-6xl font-bold mb-8 tracking-tight max-w-3xl" />
         <LitText className="text-lg md:text-2xl leading-relaxed max-w-3xl font-light" text="GB Studios was founded on a simple principle: aesthetic excellence combined with strategic rigor. We are a collective of directors, designers, and technologists who believe that every brand deserves to move beautifully." />
       </div>
@@ -1455,7 +1425,7 @@ const TestimonialsMarquee = () => {
 
   // Repeat the list until one half of the track is wider than the content area,
   // then double it so the -50% loop is seamless.
-  const reps = Math.max(1, Math.ceil(1700 / (TESTIMONIALS.length * 532)));
+  const reps = Math.max(1, Math.ceil(2400 / (TESTIMONIALS.length * 532)));
   const half = Array.from({ length: reps }, () => TESTIMONIALS).flat();
   const items = [...half, ...half];
 
@@ -1472,17 +1442,17 @@ const TestimonialsMarquee = () => {
       {useImage
         ? <div className="absolute inset-0 bg-black/10" />
         : <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 mix-blend-overlay"></div>}
-      <div className="max-w-[1328px] mx-auto px-6 relative z-30 mb-6 md:mb-16 flex justify-between items-end">
+      <div className="max-w-page-pad mx-auto px-6 relative z-30 mb-6 md:mb-16 flex justify-between items-end">
         <h2 className="text-4xl md:text-5xl font-bold tracking-tight text-white">What Our<br className="md:hidden" /> Clients Say</h2>
       </div>
       {useImage && (() => {
-        const cw = 'min(100%, 1328px)', L = `calc((100% - ${cw}) / 2)`, R = `calc((100% + ${cw}) / 2)`, F = `calc(${cw} * 0.12)`;
+        const cw = 'min(100%, calc(var(--page) + 3rem))', L = `calc((100% - ${cw}) / 2)`, R = `calc((100% + ${cw}) / 2)`, F = `calc(${cw} * 0.12)`;
         const m = `linear-gradient(to right, #000 0, #000 ${L}, transparent calc(${L} + ${F}), transparent calc(${R} - ${F}), #000 ${R}, #000 100%)`;
         return <div aria-hidden className="absolute inset-0 z-20 pointer-events-none" style={{
           backgroundImage: `linear-gradient(rgba(0,0,0,.1), rgba(0,0,0,.1)), url("${SITE.reviews.bg_image}"), ${REVIEWS_PLACEHOLDER}`,
           backgroundSize: 'cover', backgroundPosition: 'center', WebkitMaskImage: m, maskImage: m }} />;
       })()}
-      <div className="max-w-[1328px] mx-auto px-6 relative z-10">
+      <div className="max-w-page-pad mx-auto px-6 relative z-10">
         {phone ? <ReviewSlider /> : (
         <div className="overflow-hidden flex" style={useImage ? undefined : FADE_MASK}>
           <motion.div animate={{ x: ["0%", "-50%"] }} transition={{ ease: "linear", duration: 40, repeat: Infinity }} className="flex gap-8 min-w-max">
@@ -1558,7 +1528,7 @@ const DriftImage = ({ src, alt = '', drift = true, className = '', ratio }) => {
   return (
     <div ref={ref} className={`overflow-hidden ${className}`} style={ratio ? { aspectRatio: ratio } : undefined}>
       <motion.div style={animate ? { scale, y } : undefined} className={ratio ? 'w-full h-full' : ''}>
-        <SafeImage src={src} alt={alt} loading="lazy" sizes="(max-width: 767px) 100vw, 1280px" className={ratio ? 'w-full h-full object-cover block' : 'w-full h-auto block'} />
+        <SafeImage src={src} alt={alt} loading="lazy" sizes="(max-width: 767px) 100vw, 86vw" className={ratio ? 'w-full h-full object-cover block' : 'w-full h-auto block'} />
       </motion.div>
     </div>
   );
@@ -1822,7 +1792,7 @@ const ProjectDetailPage = ({ project, onBack, onAllProjects, onSelectProject }) 
       {/* Round back button: fixed under the nav, lined up with the nav's left edge, always visible */}
       {createPortal(
         <div className="fixed top-[76px] md:top-[104px] inset-x-0 z-[45] flex justify-center px-4 md:px-6 pointer-events-none">
-          <div className="w-full max-w-[1280px]">
+          <div className="w-full max-w-page">
             <button onClick={onBack} aria-label="Back to Work" className="pointer-events-auto w-11 h-11 flex items-center justify-center rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-white/90 hover:text-white hover:bg-black/70 transition-colors">
               <ChevronLeft size={22} />
             </button>
@@ -1839,13 +1809,13 @@ const ProjectDetailPage = ({ project, onBack, onAllProjects, onSelectProject }) 
         <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/60 to-transparent pointer-events-none" />
         {/* Project title sits on the banner, over the shadow */}
         <div className="absolute inset-x-0 bottom-0 pb-6 md:pb-14">
-          <div className="max-w-[1328px] mx-auto px-6">
+          <div className="max-w-page-pad mx-auto px-6">
             <h1 className="text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-bold tracking-tighter max-w-4xl leading-[1.02] [text-shadow:0_2px_24px_rgba(0,0,0,0.45)]"><span className="seq-mask"><span style={{ '--d': '150ms' }}>{project.title}</span></span></h1>
           </div>
         </div>
       </div>
 
-      <div className="max-w-[1328px] mx-auto px-6">
+      <div className="max-w-page-pad mx-auto px-6">
         <div className="mb-12 md:mb-24 mt-8 md:mt-12">
           <div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-6 text-sm seq" style={{ '--d': '420ms' }}>
@@ -1958,7 +1928,7 @@ const ProjectDetailPage = ({ project, onBack, onAllProjects, onSelectProject }) 
 
       <ProjectTicker project={project} />
 
-      <div className="max-w-[1328px] mx-auto px-6">
+      <div className="max-w-page-pad mx-auto px-6">
         <div className="mt-20 md:mt-32 pt-10 md:pt-16 border-t border-white/10">
           {related.length > 0 ? (
             <>
@@ -2009,7 +1979,7 @@ const AboutPage = ({ onNavigate }) => {
             <div className="absolute inset-0 z-10 pointer-events-none" style={{ background: `linear-gradient(to top, ${COLORS.aboutPageBg} 0%, rgba(5,5,5,0.72) 38%, rgba(0,0,0,0.12) 100%)` }} />
           </>
         )}
-        <div className="relative z-20 w-full max-w-[1280px] mx-auto grid md:grid-cols-12 gap-x-6 gap-y-7 items-end">
+        <div className="relative z-20 w-full max-w-page mx-auto grid md:grid-cols-12 gap-x-6 gap-y-7 items-end">
           <RiseText as="h1" text={ABOUT_CMS.heroTitle} delay={0.12} className="md:col-span-8 text-[2.6rem] md:text-6xl lg:text-7xl font-bold tracking-tighter leading-[1.05]" />
           <p className="md:col-span-4 lg:col-span-3 lg:col-start-10 text-base md:text-lg text-white/75 leading-relaxed seq" style={{ '--d': '700ms' }}>{ABOUT_CMS.heroSubtitle}</p>
         </div>
@@ -2017,7 +1987,7 @@ const AboutPage = ({ onNavigate }) => {
 
       {why.length > 0 && (
         <section className="px-6 pt-20 md:pt-40 pb-10 md:pb-16">
-          <div className="max-w-[1280px] mx-auto grid md:grid-cols-12 gap-x-6 gap-y-6">
+          <div className="max-w-page mx-auto grid md:grid-cols-12 gap-x-6 gap-y-6">
             <div className="md:col-span-4"><RiseText text="Why we exist" className="md:sticky md:top-32 text-2xl md:text-3xl font-semibold tracking-tight" /></div>
             <div className="md:col-span-8">
               <LitText text={why[0]} className="text-[1.65rem] md:text-5xl font-semibold tracking-tight leading-[1.25] md:leading-[1.18]" />
@@ -2029,7 +1999,7 @@ const AboutPage = ({ onNavigate }) => {
 
       {goalLine && (
         <section className="px-6 py-20 md:py-36">
-          <div className="max-w-[1280px] mx-auto">
+          <div className="max-w-page mx-auto">
             <RiseText text={intro ? intro.replace(/:$/, '') : 'Our goal'} className="text-2xl md:text-3xl font-semibold tracking-tight mb-5 md:mb-8" />
             <LitText text={goalLine} className="text-[2.6rem] md:text-7xl lg:text-8xl font-bold tracking-tighter leading-[1.05] max-w-[14em]" />
             {goalRest.length > 0 && (
@@ -2043,7 +2013,7 @@ const AboutPage = ({ onNavigate }) => {
 
       {/* Founder: the photo stays in view while the message scrolls past */}
       <section className="px-6 py-16 md:py-32">
-        <div className="max-w-[1280px] mx-auto grid md:grid-cols-12 gap-x-6 gap-y-10">
+        <div className="max-w-page mx-auto grid md:grid-cols-12 gap-x-6 gap-y-10">
           <div className="md:col-span-5">
             <div className="md:sticky md:top-28">
               <DriftImage src={ABOUT_CMS.founder.image} alt={ABOUT_CMS.founder.name} ratio="4 / 5" className="rounded-[8px] md:max-h-[calc(100vh-9rem)] w-full" />
@@ -2061,7 +2031,7 @@ const AboutPage = ({ onNavigate }) => {
 
       {ABOUT_CMS.showCollective !== false && TEAM.length > 0 && (
       <section className="py-32 px-6">
-        <div className="max-w-[1280px] mx-auto">
+        <div className="max-w-page mx-auto">
           <h2 className="text-4xl md:text-6xl font-bold tracking-tight mb-16">{ABOUT_CMS.collectiveTitle || 'The Collective'}</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             {TEAM.map(member => (
@@ -2337,7 +2307,7 @@ const ContactPage = ({ onBack }) => {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-h-screen" style={{ background: ENDING_GRADIENT }}>
-    <div className="pt-32 pb-24 px-6 max-w-[1328px] mx-auto flex flex-col md:flex-row gap-16">
+    <div className="pt-32 pb-24 px-6 max-w-page-pad mx-auto flex flex-col md:flex-row gap-16">
       <div className="w-full md:w-1/2">
         <button onClick={onBack} className="mb-12 flex items-center gap-2 text-white/60 hover:text-white transition-colors seq"><ChevronLeft size={20} /> Back</button>
         <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6"><span className="seq-mask"><span style={{ '--d': '100ms' }}>Let's talk.</span></span></h1>
@@ -2559,7 +2529,7 @@ const App = () => {
       {/* Floating glass nav: a wide, softly translucent bar with slightly rounded
           corners. Desktop layout is logo | links (centred) | Start Project button. */}
       <nav className={`fixed top-3 md:top-5 left-0 right-0 z-50 flex justify-center px-4 md:px-6 pointer-events-none transition-transform duration-500 ease-[cubic-bezier(0.4,0,0.2,1)] ${navHidden && !mobileMenuOpen ? '-translate-y-[160%]' : 'translate-y-0'}`}>
-      <div className={`pointer-events-auto w-full max-w-[1280px] flex justify-between items-center md:grid md:grid-cols-[1fr_auto_1fr] rounded-md border px-5 md:px-4 py-3 md:py-4 backdrop-blur-xl backdrop-saturate-150 transition-all duration-500 ${scrolled ? 'bg-black/30 border-white/10' : 'bg-black/15 border-white/10'}`}>
+      <div className={`pointer-events-auto w-full max-w-page flex justify-between items-center md:grid md:grid-cols-[1fr_auto_1fr] rounded-md border px-5 md:px-4 py-3 md:py-4 backdrop-blur-xl backdrop-saturate-150 transition-all duration-500 ${scrolled ? 'bg-black/30 border-white/10' : 'bg-black/15 border-white/10'}`}>
         <PageLink href="/" onNavigate={goHomeTop} aria-label="GB Studios home" className="cursor-pointer justify-self-start"><Logo variant="nav" /></PageLink>
 
         <div className="hidden md:flex items-center gap-8 text-sm font-medium" style={{ '--nav-active': COLORS.navLinkActive }}>
@@ -2625,7 +2595,7 @@ const App = () => {
         className={`${curtain ? 'fixed bottom-0 inset-x-0 z-0' : 'relative z-10'} flex flex-col pt-10 md:pt-16 pb-8 px-6`}
         style={{ backgroundColor: COLORS.footerBg }}
       >
-        <div className="order-2 md:order-1 w-full max-w-[1280px] mx-auto flex flex-row justify-between items-start gap-6 md:gap-10 md:pb-14 md:border-b border-white/10">
+        <div className="order-2 md:order-1 w-full max-w-page mx-auto flex flex-row justify-between items-start gap-6 md:gap-10 md:pb-14 md:border-b border-white/10">
           <p className="text-white/50 text-xs md:text-sm leading-relaxed max-w-[11rem] md:max-w-sm">{SITE.footerBlurb}</p>
           <div className="flex gap-8 md:gap-16 text-sm whitespace-nowrap">
             <div>
@@ -2649,11 +2619,11 @@ const App = () => {
           </div>
         </div>
 
-        <motion.div className="order-1 md:order-2 w-full max-w-[1280px] mx-auto pb-8 md:py-14" style={{ y: footerLogoY }}>
+        <motion.div className="order-1 md:order-2 w-full max-w-page mx-auto pb-8 md:py-14" style={{ y: footerLogoY }}>
           <Logo variant="footer" />
         </motion.div>
 
-        <div className="order-3 w-full max-w-[1280px] mx-auto flex flex-col md:flex-row justify-between items-center mt-10 md:mt-0 pt-6 border-t border-white/10 text-xs md:text-sm text-white/40">
+        <div className="order-3 w-full max-w-page mx-auto flex flex-col md:flex-row justify-between items-center mt-10 md:mt-0 pt-6 border-t border-white/10 text-xs md:text-sm text-white/40">
           <p>&copy; {new Date().getFullYear()} GB Studios. All rights reserved.</p>
         </div>
       </footer>
