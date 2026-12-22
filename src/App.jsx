@@ -921,7 +921,7 @@ const SlideViewer = ({ project, slides, onClose, nextProject, onNext, onStart })
 // Every page has its own web address, so refresh keeps you on the same page,
 // the phone/browser back button works, and any page or project can be shared:
 //   /                          home
-//   /work                      all projects   (/work?category=event-visuals for a filter)
+//   /work                      all projects   (/work/event-visuals for one category)
 //   /projects/<project-file>   a project (case study page, or its slides viewer)
 //   /about  /contact  /start-a-project
 // Netlify already sends every address to index.html (netlify.toml), and the
@@ -935,7 +935,7 @@ const SERVICE_OF = { 'Brand Identity': 'brand', 'Event Visuals': 'event', 'Music
 const PATH_ROUTES = Object.fromEntries(Object.entries(ROUTE_PATHS).map(([r, p]) => [p, r]));
 const pathFor = (route, project = null, category = 'All') => {
   if (route === 'project' && project) return `/projects/${project.slug}`;
-  if (route === 'work' && category && category !== 'All') return `/work?category=${slugify(category)}`;
+  if (route === 'work' && category && category !== 'All') return `/work/${slugify(category)}`;
   if (route === 'start' && SERVICE_OF[category]) return `/start-a-project?service=${SERVICE_OF[category]}`;
   return ROUTE_PATHS[route] || '/';
 };
@@ -945,21 +945,23 @@ const FILTERS = [...(HAS_MOTION ? ['Motion'] : []), ...CATEGORIES.map((c) => c.n
 const categoryFromSlug = (slug) =>
   FILTERS.find((c) => slugify(c) === slug) || 'All';
 // Reads the current address -> { route, project, category }. Unknown addresses show home.
-const parseLocation = () => {
+// Pass an address to read that one instead.
+const parseLocation = (address) => {
   if (typeof window === 'undefined') return { route: 'home', project: null, category: 'All' };
-  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  const url = new URL(address || window.location.href, window.location.origin);
+  const path = url.pathname.replace(/\/+$/, '') || '/';
   const m = path.match(/^\/projects\/([^/]+)$/);
   if (m) {
     const project = PROJECTS.find((p) => p.slug === decodeURIComponent(m[1]));
     if (project) return { route: 'project', project, category: 'All' };
   }
+  // One category: /work/brand-identity (older links used /work?category=brand-identity)
+  const cat = path.match(/^\/work\/([^/]+)$/)?.[1] || (path === '/work' && url.searchParams.get('category'));
+  if (cat) return { route: 'work', project: null, category: categoryFromSlug(cat) };
   const route = PATH_ROUTES[path];
-  if (route === 'work') {
-    const cat = new URLSearchParams(window.location.search).get('category');
-    return { route, project: null, category: cat ? categoryFromSlug(cat) : 'All' };
-  }
   return { route: route || 'home', project: null, category: 'All', unknown: !route };
 };
+const workTitle = (category) => `${category === 'All' ? 'Selected Work' : category} — GB Studios`;
 const PAGE_TITLES = { home: 'GB Studios — Brand Identity, Event Visuals & Cover Art', work: 'Selected Work — GB Studios', about: 'About — GB Studios', contact: 'Contact — GB Studios', start: 'Start a Project — GB Studios' };
 
 // --- SCROLL MEMORY ---
@@ -968,15 +970,30 @@ const PAGE_TITLES = { home: 'GB Studios — Brand Identity, Event Visuals & Cove
 // for this site (smooth scrolling + content built by JavaScript), so the site
 // remembers each page's scroll spot itself and puts you back there.
 const newKey = () => Math.random().toString(36).slice(2, 10);
-const entryKey = () => window.history.state?.k || newKey();
+// Each history entry carries: k = its scroll key, i = how many pages of this site are
+// behind it, plus extras (chosen filter, page behind an open project).
+const stampEntry = (path, extra) => {
+  const st = window.history.state || {};
+  window.history.replaceState({ ...st, gb: true, k: st.k || newKey(), i: st.i ?? arrivedFrom(), ...extra }, '', path);
+};
+const arrivedFrom = () => {
+  try {
+    const next = +sessionStorage.getItem('nav:next') || 0;
+    sessionStorage.removeItem('nav:next');
+    if (window.history.length < 2) return 0; // a new tab has nothing to go back to
+    if (next) return next;
+    return document.referrer && new URL(document.referrer).origin === window.location.origin ? 1 : 0;
+  } catch (e) { return 0; }
+};
+const canGoBack = () => (window.history.state?.i || 0) > 0;
 const saveScroll = () => {
   try { const k = window.history.state?.k; if (k) sessionStorage.setItem('scroll:' + k, String(Math.round(window.scrollY))); } catch (e) {}
 };
-const restoreScroll = () => {
+const restoreScroll = (always = false) => {
   let y = 0;
   try {
     const nav = performance.getEntriesByType?.('navigation')?.[0];
-    if (nav?.type !== 'back_forward') return;
+    if (!always && nav?.type !== 'back_forward') return;
     y = +sessionStorage.getItem('scroll:' + window.history.state?.k) || 0;
   } catch (e) { return; }
   if (!y) return;
@@ -1014,21 +1031,24 @@ const startPageLoad = () => {
     document.body.appendChild(bar);
   } catch (e) {}
 };
-const goTo = (path) => { saveScroll(); startPageLoad(); window.location.assign(path); };
+const goTo = (path) => {
+  saveScroll();
+  startPageLoad();
+  try { sessionStorage.setItem('nav:next', String((window.history.state?.i || 0) + 1)); } catch (e) {}
+  window.location.assign(path);
+};
 // Coming back via the browser's back/forward cache: clear a leftover loading bar.
 if (typeof window !== 'undefined') {
   window.addEventListener('pageshow', () => { document.getElementById('page-progress')?.remove(); });
 }
-// "Back" buttons: return to the exact page (and scroll spot) the visitor came
-// from on this site. Arrived from outside (Google, Instagram, a shared link)?
-// Then go to a sensible page on this site instead of leaving it.
+// "Back" buttons: always return to the exact page (and scroll spot) the visitor was on.
+// Only when this is the first page they opened (a shared link, Google, Instagram) is there
+// nothing to go back to; then `fallback` opens instead of leaving the site.
 const goBack = (fallback = '/') => {
-  let fromHere = false;
-  try { fromHere = !!document.referrer && new URL(document.referrer).origin === window.location.origin; } catch (e) {}
+  if (!canGoBack()) { goTo(fallback); return; }
   saveScroll();
   startPageLoad();
-  if (fromHere && window.history.length > 1) window.history.back();
-  else window.location.assign(fallback);
+  window.history.back();
 };
 
 // Lets any project card open a slides project from anywhere (home, work, related grids).
@@ -1144,7 +1164,13 @@ const MasonryGrid = ({ projects, onSelect, showCategory = true, details = true }
 const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, initialCategory = 'All' }) => {
   const categories = ['All', ...FILTERS];
   const Heading = standalone ? 'h1' : 'h2';
-  const [activeCategory, setActiveCategory] = useState(initialCategory);
+  // On the home page the picked filter is kept with the page, so coming Back shows it again
+  const [activeCategory, setActiveCategory] = useState(() => {
+    const kept = !standalone && window.history.state?.filter;
+    return kept && categories.includes(kept) ? kept : initialCategory;
+  });
+  useEffect(() => { if (standalone) setActiveCategory(initialCategory); }, [standalone, initialCategory]);
+  const pickCategory = (cat) => { setActiveCategory(cat); if (!standalone) stampEntry(undefined, { filter: cat }); };
   const [playingVideo, setPlayingVideo] = useState(null);
 
   // Home "All" = only the projects marked "Show on home page" (max `limit`).
@@ -1163,7 +1189,8 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
     const path = pathFor('work', null, activeCategory);
     // Only while the address is a /work one (a slides project open on top keeps its own address)
     if (!window.location.pathname.startsWith('/work')) return;
-    if (window.location.pathname + window.location.search !== path) window.history.replaceState(window.history.state, '', path);
+    if (window.location.pathname + window.location.search !== path) stampEntry(path);
+    document.title = workTitle(activeCategory);
   }, [standalone, activeCategory]);
 
   const renderMotionSubcategories = () => (
@@ -1206,19 +1233,20 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
           className={`text-4xl md:text-6xl font-bold tracking-tight pb-2 max-w-max bg-clip-text text-transparent ${standalone ? 'seq' : ''}`}
           style={{ backgroundImage: `linear-gradient(to right, ${COLORS.workHeadingGradientFrom}, ${COLORS.workHeadingGradientVia}, ${COLORS.workHeadingGradientTo})` }}
         >
-          {standalone ? 'All Selected Work' : 'Selected Work'}
+          {!standalone ? 'Selected Work' : activeCategory === 'All' ? 'All Selected Work' : activeCategory}
         </Heading>
         <div className={`flex flex-wrap gap-2 ${standalone ? 'seq' : ''}`} style={{ '--d': '140ms' }}>
           {categories.map(cat => (
-            <button
+            <PageLink
               key={cat}
-              onClick={() => setActiveCategory(cat)}
-              aria-pressed={activeCategory === cat}
+              href={pathFor('work', null, cat)}
+              onNavigate={() => pickCategory(cat)}
+              aria-current={activeCategory === cat ? 'true' : undefined}
               className={`px-5 py-2 rounded-[4px] text-sm font-medium border transition-all duration-300 ${activeCategory === cat ? 'border-transparent' : 'border-white/25 hover:border-white/40'} ${activeCategory === cat ? 'text-black' : 'text-white/70 hover:text-white hover:bg-[var(--filter-hover-bg)]'}`}
               style={{ backgroundColor: activeCategory === cat ? COLORS.workFilterActiveBg : COLORS.workFilterInactiveBg, '--filter-hover-bg': COLORS.workFilterInactiveHoverBg }}
             >
               {cat}
-            </button>
+            </PageLink>
           ))}
         </div>
       </div>
@@ -1793,7 +1821,7 @@ const ProjectDetailPage = ({ project, onBack, onAllProjects, onSelectProject }) 
       {createPortal(
         <div className="fixed top-[76px] md:top-[104px] inset-x-0 z-[45] flex justify-center px-4 md:px-6 pointer-events-none">
           <div className="w-full max-w-page">
-            <button onClick={onBack} aria-label="Back to Work" className="pointer-events-auto w-11 h-11 flex items-center justify-center rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-white/90 hover:text-white hover:bg-black/70 transition-colors">
+            <button onClick={onBack} aria-label="Back" className="pointer-events-auto w-11 h-11 flex items-center justify-center rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-white/90 hover:text-white hover:bg-black/70 transition-colors">
               <ChevronLeft size={22} />
             </button>
           </div>
@@ -2361,9 +2389,11 @@ const App = () => {
   // The first screen comes from the address the visitor opened (see parseLocation).
   const [initialLoc] = useState(parseLocation);
   const initialSlides = initialLoc.route === 'project' && opensAsSlides(initialLoc.project);
-  const [currentRoute, setCurrentRoute] = useState(initialSlides ? 'work' : initialLoc.route);
-  const [selectedProject, setSelectedProject] = useState(initialSlides ? null : initialLoc.project);
-  const [workCategory, setWorkCategory] = useState(initialLoc.category);
+  // Page shown behind it: the one it was opened from if known, otherwise All Work.
+  const [behind] = useState(() => (initialSlides ? parseLocation(window.history.state?.behind || '/work') : initialLoc));
+  const [currentRoute, setCurrentRoute] = useState(behind.route);
+  const [selectedProject, setSelectedProject] = useState(behind.project);
+  const [workCategory, setWorkCategory] = useState(behind.category);
   // A slides project opens as a full-screen viewer on top of whatever page you're on,
   // but still gets its own address (/projects/<name>).
   const [slidesProject, setSlidesProject] = useState(initialSlides ? initialLoc.project : null);
@@ -2450,21 +2480,20 @@ const App = () => {
     const here = window.location.pathname + window.location.search;
     // Slides projects open as an overlay on the current page (no page load)
     if (route === 'project' && project && opensAsSlides(project)) {
-      if (here !== path) window.history.pushState({ gb: true, k: newKey() }, '', path);
+      if (here !== path) { saveScroll(); window.history.pushState({ gb: true, k: newKey(), i: (window.history.state?.i || 0) + 1, behind: here, filter: window.history.state?.filter }, '', path); }
       applyLocation(route, project, category);
       return;
     }
     setMobileMenuOpen(false);
-    if (here === path && !slidesProject) return; // already on this page
+    if (here === path && !slidesProject) { toTop(true); return; } // already on this page
     goTo(path);
   };
-  // Opened from a card -> closing goes back one step (so the X and the back button agree).
+  // Closing goes back one step, to the page it was opened from (so the X and the back button agree).
   // Opened from a shared link -> nothing to go back to, so it just shows the page behind (All Work).
-  const slidesOpenedHere = useRef(false);
-  const openSlides = (project) => { slidesOpenedHere.current = true; navigate('project', project); };
+  const openSlides = (project) => navigate('project', project);
   const closeSlides = () => {
-    if (slidesOpenedHere.current) { slidesOpenedHere.current = false; window.history.back(); return; }
-    window.history.replaceState({ gb: true }, '', pathFor(currentRoute, selectedProject, workCategory));
+    if (canGoBack()) { window.history.back(); return; }
+    stampEntry(pathFor(currentRoute, selectedProject, workCategory));
     setSlidesProject(null);
   };
 
@@ -2480,13 +2509,14 @@ const App = () => {
 
   // Back / forward buttons: show whatever the address now says.
   useEffect(() => {
-    if (initialLoc.unknown) window.history.replaceState({ gb: true, k: entryKey() }, '', '/');
-    else window.history.replaceState({ gb: true, k: entryKey() }, '', window.location.pathname + window.location.search);
+    stampEntry(initialLoc.unknown ? '/' : initialLoc.route === 'work' ? pathFor('work', null, initialLoc.category) : undefined);
     restoreScroll();
+    // Reloaded with a project open on top: closing it must still find the old scroll spot
+    let reopened = initialSlides;
     const onPop = () => {
       const l = parseLocation();
-      if (!(l.route === 'project' && opensAsSlides(l.project))) slidesOpenedHere.current = false;
       applyLocation(l.route, l.project, l.category);
+      if (reopened && !(l.route === 'project' && opensAsSlides(l.project))) { reopened = false; restoreScroll(true); }
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -2496,6 +2526,7 @@ const App = () => {
   useEffect(() => {
     document.title = slidesProject ? `${slidesProject.title} — GB Studios`
       : currentRoute === 'project' && selectedProject ? `${selectedProject.title} — GB Studios`
+      : currentRoute === 'work' ? workTitle(parseLocation().category)
       : PAGE_TITLES[currentRoute] || PAGE_TITLES.home;
   }, [currentRoute, selectedProject, slidesProject]);
 
@@ -2514,7 +2545,7 @@ const App = () => {
   // Every page change starts at the top. Runs before the new page is painted,
   // so you never see the new page flash at the old scroll position.
   const pageKey = currentRoute === 'project' ? `project-${selectedProject?.slug || ''}`
-    : currentRoute === 'work' ? `work-${workCategory}` : currentRoute;
+    : currentRoute;
   const onWork = currentRoute === 'work';
   const firstPage = useRef(true);
   useLayoutEffect(() => {
@@ -2533,6 +2564,7 @@ const App = () => {
         <PageLink href="/" onNavigate={goHomeTop} aria-label="GB Studios home" className="cursor-pointer justify-self-start"><Logo variant="nav" /></PageLink>
 
         <div className="hidden md:flex items-center gap-8 text-sm font-medium" style={{ '--nav-active': COLORS.navLinkActive }}>
+          <PageLink href="/" onNavigate={goHomeTop} className={`group hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'home' ? 'text-[var(--nav-active)]' : ''}`}><RollLabel>Home</RollLabel></PageLink>
           <PageLink href="/work" onNavigate={() => navigate('work')} className={`group hover:text-[var(--nav-active)] transition-colors ${onWork ? 'text-[var(--nav-active)]' : ''}`}><RollLabel>Work</RollLabel></PageLink>
           <PageLink href="/about" onNavigate={() => navigate('about')} className={`group hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'about' ? 'text-[var(--nav-active)]' : ''}`}><RollLabel>About</RollLabel></PageLink>
           <PageLink href="/contact" onNavigate={() => navigate('contact')} className={`group hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'contact' ? 'text-[var(--nav-active)]' : ''}`}><RollLabel>Contact</RollLabel></PageLink>
@@ -2551,6 +2583,7 @@ const App = () => {
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="fixed inset-0 z-40 flex flex-col items-end text-right justify-start pt-24 gap-0 px-8 text-2xl font-semibold" style={{ backgroundColor: COLORS.navMobileMenuBg, '--nav-active': COLORS.navLinkActive }}>
+            <PageLink href="/" onNavigate={goHomeTop} className={`block w-full py-5 text-right border-b border-white/15 hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'home' ? 'text-[var(--nav-active)]' : ''}`}>Home</PageLink>
             <PageLink href="/work" onNavigate={() => navigate('work')} className={`block w-full py-5 text-right border-b border-white/15 hover:text-[var(--nav-active)] transition-colors ${onWork ? 'text-[var(--nav-active)]' : ''}`}>Work</PageLink>
             <PageLink href="/about" onNavigate={() => navigate('about')} className={`block w-full py-5 text-right border-b border-white/15 hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'about' ? 'text-[var(--nav-active)]' : ''}`}>About</PageLink>
             <PageLink href="/contact" onNavigate={() => navigate('contact')} className={`block w-full py-5 text-right hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'contact' ? 'text-[var(--nav-active)]' : ''}`}>Contact</PageLink>
@@ -2581,7 +2614,7 @@ const App = () => {
           )}
           {currentRoute === 'work' && <WorkSection standalone initialCategory={workCategory} onProjectSelect={(p) => navigate('project', p)} />}
           {currentRoute === 'about' && <AboutPage onNavigate={navigate} />}
-          {currentRoute === 'project' && <ProjectDetailPage project={selectedProject} onBack={() => goBack('/work')} onAllProjects={() => navigate('work')} onSelectProject={(p) => navigate('project', p)} />}
+          {currentRoute === 'project' && <ProjectDetailPage project={selectedProject} onBack={() => goBack(pathFor('work', null, selectedProject?.category))} onAllProjects={() => navigate('work')} onSelectProject={(p) => navigate('project', p)} />}
           {currentRoute === 'start' && <StartProjectPage onBack={() => goBack('/')} onHome={() => navigate('home')} />}
           {currentRoute === 'contact' && <ContactPage onBack={() => goBack('/')} />}
         </div>
@@ -2601,6 +2634,7 @@ const App = () => {
             <div>
               <h4 className="font-semibold mb-4 md:mb-6">Studio</h4>
               <ul className="space-y-3 text-white/60">
+                <li><PageLink href="/" onNavigate={goHomeTop} className="line-link hover:text-white transition-colors">Home</PageLink></li>
                 <li><PageLink href="/work" onNavigate={() => navigate('work')} className="line-link hover:text-white transition-colors">Work</PageLink></li>
                 <li><PageLink href="/about" onNavigate={() => navigate('about')} className="line-link hover:text-white transition-colors">About</PageLink></li>
                 <li><PageLink href="/contact" onNavigate={() => navigate('contact')} className="line-link hover:text-white transition-colors">Contact</PageLink></li>
