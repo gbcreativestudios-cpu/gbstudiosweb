@@ -2,13 +2,32 @@
 // reads and writes directly. Editing something in the CMS and publishing
 // commits a change to one of these files, which triggers a Netlify rebuild.
 
-const siteModule = import.meta.glob('../../content/site.json', { eager: true });
-const aboutModule = import.meta.glob('../../content/about.json', { eager: true });
-const projectModules = import.meta.glob('../../content/projects/*.json', { eager: true });
-const categoryModules = import.meta.glob('../../content/categories/*.json', { eager: true });
-const motionCategoryModules = import.meta.glob('../../content/motion-categories/*.json', { eager: true });
-const testimonialModules = import.meta.glob('../../content/testimonials/*.json', { eager: true });
-const teamModules = import.meta.glob('../../content/team/*.json', { eager: true });
+// Admin panel preview: inside the panel's preview window (and only there) the page shows the
+// content as it stands in the panel, before it is saved. Visitors never have a draft.
+const draft = (() => {
+  try { return window.self !== window.top ? JSON.parse(sessionStorage.getItem('admin-draft') || 'null') : null; } catch (e) { return null; }
+})();
+const withDraft = (modules) => {
+  if (!draft) return modules;
+  const folder = /content\/(.*\/)?/;
+  const out = { ...modules };
+  const kind = Object.keys(modules)[0]?.match(folder)?.[0];
+  const single = Object.keys(modules).length === 1 && kind === 'content/';
+  for (const [file, data] of Object.entries(draft)) {
+    const key = `../../${file}`;
+    if (single ? !(key in modules) : file.match(folder)?.[0] !== kind) continue;
+    if (data === null) delete out[key]; else out[key] = { default: data };
+  }
+  return out;
+};
+
+const siteModule = withDraft(import.meta.glob('../../content/site.json', { eager: true }));
+const aboutModule = withDraft(import.meta.glob('../../content/about.json', { eager: true }));
+const projectModules = withDraft(import.meta.glob('../../content/projects/*.json', { eager: true }));
+const categoryModules = withDraft(import.meta.glob('../../content/categories/*.json', { eager: true }));
+const motionCategoryModules = withDraft(import.meta.glob('../../content/motion-categories/*.json', { eager: true }));
+const testimonialModules = withDraft(import.meta.glob('../../content/testimonials/*.json', { eager: true }));
+const teamModules = withDraft(import.meta.glob('../../content/team/*.json', { eager: true }));
 
 const unwrap = (mod) => mod.default ?? mod;
 

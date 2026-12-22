@@ -9,3 +9,14 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# The admin panel: never shown inside another website, never kept in a cache, and only
+# allowed to load its own files
+[[headers]]
+  for = "/manage/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data: https:; media-src 'self' blob: https:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "same-origin"
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-cache"
