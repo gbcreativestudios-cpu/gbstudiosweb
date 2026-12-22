@@ -219,6 +219,7 @@ collections:
     summary: "{{name}}"
     fields:
       - { label: "Category Name", name: "name", widget: "string", hint: "This is the label shown on the Work page filter tabs, on project cards, and in the Category picker when creating a project." }
+      - { label: "Description", name: "description", widget: "text", required: false, hint: "One sentence shown under this name in the 'What We Do' section on the home page." }
       - { label: "Display Order", name: "order", widget: "number", default: 1, hint: "Lower numbers show first in the filter tabs." }
       - { label: "Home page limit", name: "homeLimit", widget: "number", value_type: "int", min: 0, default: 0, required: false, hint: "How many projects of this category show on the home page when a visitor picks this filter. 0 or blank = show all of them. The Work page (View all projects) always shows everything." }
 

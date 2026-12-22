@@ -671,7 +671,7 @@ const SlideItem = ({ slide, i, x, w, active, title }) => {
   );
 };
 
-const SlideViewer = ({ project, slides, onClose }) => {
+const SlideViewer = ({ project, slides, onClose, nextProject, onNext, onStart }) => {
   const [index, setIndex] = useState(0);
   const [w, setW] = useState(0);
   const stageRef = useRef(null);
@@ -688,6 +688,8 @@ const SlideViewer = ({ project, slides, onClose }) => {
     return () => window.removeEventListener('resize', measure);
   }, []);
   useEffect(() => { if (w) x.set(-index * w); }, [w]);
+  // "Next project" swaps the project inside the open viewer: start again at its first slide
+  useLayoutEffect(() => { setIndex(0); x.stop(); x.set(0); }, [project.slug]);
 
   const goTo = (n) => {
     const t = Math.max(0, Math.min(last, n));
@@ -748,7 +750,7 @@ const SlideViewer = ({ project, slides, onClose }) => {
           onDragEnd={onDragEnd}
         >
           {slides.map((sl, i) => (
-            <SlideItem key={i} slide={sl} i={i} x={x} w={w} active={i === index} title={project.title} />
+            <SlideItem key={sl.url} slide={sl} i={i} x={x} w={w} active={i === index} title={project.title} />
           ))}
         </motion.div>
 
@@ -761,13 +763,25 @@ const SlideViewer = ({ project, slides, onClose }) => {
       </div>
 
       {many && (
-        <div className="flex justify-center gap-2 pb-6" onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-center gap-2 pb-5" onClick={(e) => e.stopPropagation()}>
           {slides.map((_, i) => (
             <button key={i} aria-label={`Go to ${i + 1}`} onClick={() => goTo(i)}
               className={`h-1.5 rounded-full transition-all duration-500 ${i === index ? 'w-6 bg-white' : 'w-1.5 bg-white/30 hover:bg-white/60'}`} />
           ))}
         </div>
       )}
+
+      <div className="flex items-center justify-between gap-4 px-5 md:px-10 py-4 md:py-5 border-t border-white/10 text-sm" onClick={(e) => e.stopPropagation()}>
+        <button onClick={onStart} className="text-white/70 hover:text-white transition-colors text-left">Start a project like this</button>
+        {nextProject && (
+          <button onClick={onNext} className="group flex items-center gap-2 font-medium min-w-0">
+            <span className="hidden md:inline text-white/50 font-normal">Next:</span>
+            <span className="hidden md:inline truncate max-w-[280px]">{nextProject.title}</span>
+            <span className="md:hidden">Next project</span>
+            <ArrowRight size={16} className="shrink-0 transition-transform duration-300 group-hover:translate-x-1" />
+          </button>
+        )}
+      </div>
     </motion.div>,
     document.body
   );
@@ -785,14 +799,21 @@ const SlideViewer = ({ project, slides, onClose }) => {
 const slugify = (str) => String(str || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
   .replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const ROUTE_PATHS = { home: '/', work: '/work', about: '/about', contact: '/contact', start: '/start-a-project' };
+// Project category -> the matching option in the Start a Project form, so a visitor
+// coming from an event poster lands on a form with "Event Visuals" already picked.
+const SERVICE_OF = { 'Brand Identity': 'brand', 'Event Visuals': 'event', 'Music Covers': 'music', 'Campaign Visuals': 'campaign', Motion: 'motion' };
 const PATH_ROUTES = Object.fromEntries(Object.entries(ROUTE_PATHS).map(([r, p]) => [p, r]));
 const pathFor = (route, project = null, category = 'All') => {
   if (route === 'project' && project) return `/projects/${project.slug}`;
   if (route === 'work' && category && category !== 'All') return `/work?category=${slugify(category)}`;
+  if (route === 'start' && SERVICE_OF[category]) return `/start-a-project?service=${SERVICE_OF[category]}`;
   return ROUTE_PATHS[route] || '/';
 };
+// The Motion filter only appears once there are clips under "Motion Reel Categories" in the CMS.
+const HAS_MOTION = Object.values(MOTION_PROJECTS).some((videos) => videos.length > 0);
+const FILTERS = [...(HAS_MOTION ? ['Motion'] : []), ...CATEGORIES.map((c) => c.name)];
 const categoryFromSlug = (slug) =>
-  ['Motion', ...CATEGORIES.map((c) => c.name)].find((c) => slugify(c) === slug) || 'All';
+  FILTERS.find((c) => slugify(c) === slug) || 'All';
 // Reads the current address -> { route, project, category }. Unknown addresses show home.
 const parseLocation = () => {
   if (typeof window === 'undefined') return { route: 'home', project: null, category: 'All' };
@@ -809,7 +830,7 @@ const parseLocation = () => {
   }
   return { route: route || 'home', project: null, category: 'All', unknown: !route };
 };
-const PAGE_TITLES = { home: 'GB Studios — Creative Studio', work: 'Selected Work — GB Studios', about: 'About — GB Studios', contact: 'Contact — GB Studios', start: 'Start a Project — GB Studios' };
+const PAGE_TITLES = { home: 'GB Studios — Brand Identity, Event Visuals & Cover Art', work: 'Selected Work — GB Studios', about: 'About — GB Studios', contact: 'Contact — GB Studios', start: 'Start a Project — GB Studios' };
 
 // --- SCROLL MEMORY ---
 // Going Back should land you exactly where you were on that page (e.g. back on
@@ -994,7 +1015,8 @@ const MasonryGrid = ({ projects, onSelect, showCategory = true, details = true }
 };
 
 const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, initialCategory = 'All' }) => {
-  const categories = ['All', 'Motion', ...CATEGORIES.map(c => c.name)];
+  const categories = ['All', ...FILTERS];
+  const Heading = standalone ? 'h1' : 'h2';
   const [activeCategory, setActiveCategory] = useState(initialCategory);
   const [playingVideo, setPlayingVideo] = useState(null);
 
@@ -1053,17 +1075,18 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
   return (
     <section id="work" className={`px-6 max-w-[1400px] mx-auto min-h-screen ${standalone ? 'pt-36 pb-24' : 'py-24'}`}>
       <div className="flex flex-col mb-16 gap-8">
-        <h2
+        <Heading
           className={`text-4xl md:text-6xl font-bold tracking-tight pb-2 max-w-max bg-clip-text text-transparent ${standalone ? 'seq' : ''}`}
           style={{ backgroundImage: `linear-gradient(to right, ${COLORS.workHeadingGradientFrom}, ${COLORS.workHeadingGradientVia}, ${COLORS.workHeadingGradientTo})` }}
         >
           {standalone ? 'All Selected Work' : 'Selected Work'}
-        </h2>
+        </Heading>
         <div className={`flex flex-wrap gap-2 ${standalone ? 'seq' : ''}`} style={{ '--d': '140ms' }}>
           {categories.map(cat => (
             <button
               key={cat}
               onClick={() => setActiveCategory(cat)}
+              aria-pressed={activeCategory === cat}
               className={`px-5 py-2 rounded-[4px] text-sm font-medium border transition-all duration-300 ${activeCategory === cat ? 'border-transparent' : 'border-white/25 hover:border-white/40'} ${activeCategory === cat ? 'text-black' : 'text-white/70 hover:text-white hover:bg-[var(--filter-hover-bg)]'}`}
               style={{ backgroundColor: activeCategory === cat ? COLORS.workFilterActiveBg : COLORS.workFilterInactiveBg, '--filter-hover-bg': COLORS.workFilterInactiveHoverBg }}
             >
@@ -1090,6 +1113,55 @@ const WorkSection = ({ onProjectSelect, limit, onViewAll, standalone = false, in
       <AnimatePresence>
         {playingVideo && <LightboxVideoPlayer video={playingVideo} onClose={() => setPlayingVideo(null)} />}
       </AnimatePresence>
+    </section>
+  );
+};
+
+// "What we do": one row per project category. Names, order and descriptions come from
+// Project Categories in the CMS; the artwork is that category's first project.
+const ServicesSection = ({ onSelect }) => {
+  const services = CATEGORIES.map((c) => {
+    const projects = PROJECTS.filter((p) => p.category === c.name);
+    return { name: c.name, description: c.description, count: projects.length, image: projects[0] && getThumbnail(projects[0]) };
+  }).filter((s) => s.count > 0);
+  const [active, setActive] = useState(0);
+  if (!services.length) return null;
+  return (
+    <section className="px-6 pt-8 pb-24 md:pb-32 max-w-[1400px] mx-auto">
+      <h2 className="text-4xl md:text-5xl font-bold tracking-tight mb-10 md:mb-16">What We Do</h2>
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-x-16 items-stretch">
+        {/* Artwork panel (tablet/desktop): follows the row being pointed at */}
+        <div aria-hidden className="hidden md:block md:col-span-5 relative min-h-[480px] overflow-hidden border border-white/5" style={{ backgroundColor: COLORS.projectCardBg }}>
+          {services.map((s, i) => (
+            <div key={s.name} className={`absolute inset-0 transition-opacity duration-500 ${i === active ? 'opacity-100' : 'opacity-0'}`}>
+              <SafeImage src={s.image} alt="" loading="lazy" sizes="42vw" className="w-full h-full object-cover" />
+            </div>
+          ))}
+        </div>
+        <ul className="md:col-span-7 border-b border-white/10">
+          {services.map((s, i) => (
+            <li key={s.name} className="border-t border-white/10">
+              <PageLink
+                href={pathFor('work', null, s.name)}
+                onNavigate={() => onSelect(s.name)}
+                onMouseEnter={() => setActive(i)}
+                onFocus={() => setActive(i)}
+                className="group flex items-center gap-4 md:gap-8 py-6 md:py-8"
+              >
+                <span className="md:hidden w-16 h-20 shrink-0 overflow-hidden" style={{ backgroundColor: COLORS.projectCardBg }}>
+                  <SafeImage src={s.image} alt="" loading="lazy" sizes="64px" className="w-full h-full object-cover" />
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className={`block text-xl md:text-4xl font-semibold tracking-tight transition-colors duration-300 ${i === active ? 'md:text-white' : 'md:text-white/50'}`}>{s.name}</span>
+                  {s.description && <span className="block text-white/60 text-sm md:text-base leading-relaxed mt-1.5 md:mt-3 max-w-lg">{s.description}</span>}
+                </span>
+                <span className="hidden md:block text-sm text-white/50 whitespace-nowrap">{s.count} {s.count === 1 ? 'project' : 'projects'}</span>
+                <ArrowUpRight className="shrink-0 w-5 h-5 md:w-6 md:h-6 text-white/50 group-hover:text-white transition-colors duration-300" strokeWidth={1.75} />
+              </PageLink>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 };
@@ -1157,8 +1229,7 @@ const PushingBoundariesSection = () => {
 // colour while the (large) image downloads. Roughly matches the gradient's colours.
 const REVIEWS_PLACEHOLDER = 'radial-gradient(60% 70% at 12% 12%, #fb5519 0%, transparent 70%), radial-gradient(45% 55% at 92% 8%, #f3e9f6 0%, transparent 70%), radial-gradient(55% 60% at 8% 95%, #4290ff 0%, transparent 70%), radial-gradient(70% 70% at 90% 90%, #2b076c 0%, transparent 75%)';
 // --- SOCIAL LINKS (Site Settings > Social Links) ---
-// A link only becomes clickable once its handle/URL is filled in the CMS;
-// until then it still shows, but does nothing.
+// A network only shows on the site once its handle/URL is filled in the CMS.
 const SOCIAL_LINKS = [
   { key: 'instagram', label: 'Instagram', Icon: Instagram },
   { key: 'twitter', label: 'Twitter (X)', Icon: Twitter },
@@ -1176,7 +1247,7 @@ const whatsappUrl = () => {
   let d = String(SITE.socials?.whatsapp || '').replace(/\D/g, '');
   if (!d) return '';
   if (d.startsWith('0')) d = '234' + d.slice(1);
-  return `https://wa.me/${d}`;
+  return `https://wa.me/${d}?text=${encodeURIComponent("Hi GB Studios, I'd like to talk about a project.")}`;
 };
 const SocialLink = ({ href, children, ...rest }) => href
   ? <a href={href} target="_blank" rel="noopener noreferrer" {...rest}>{children}</a>
@@ -1305,6 +1376,20 @@ const TestimonialsMarquee = () => {
   );
 };
 
+// Closing invitation above the footer, on the same gradient that used to be an empty band.
+const ClosingCTA = ({ title, onStart }) => (
+  <section className="px-6 min-h-[429px] md:min-h-[640px] flex items-center justify-center text-center" style={{ background: ENDING_GRADIENT_SOFT }}>
+    <div className="w-full max-w-5xl py-20">
+      <h2 className="text-4xl md:text-6xl font-bold tracking-tight mb-4 md:mb-6">{title}</h2>
+      <p className="text-white/70 text-lg md:text-xl font-light mb-8 md:mb-10 max-w-xl mx-auto">Tell us what you have in mind and when you need it. We'll take it from there.</p>
+      <div className="flex flex-col sm:flex-row gap-4 justify-center">
+        <MagneticButton arrow centerOnPhone magnetic={false} className="w-full sm:w-auto sm:min-w-[230px]" onClick={onStart}>Start a project</MagneticButton>
+        {whatsappUrl() && <MagneticButton variant="secondary" magnetic={false} className="w-full sm:w-auto" onClick={() => window.open(whatsappUrl(), '_blank', 'noopener')}>Chat on WhatsApp</MagneticButton>}
+      </div>
+    </div>
+  </section>
+);
+
 // --- DYNAMIC PROJECT PAGE BUILDER ---
 
 
@@ -1399,10 +1484,11 @@ const ImageRow = ({ images }) => {
           className="rounded-[4px] overflow-hidden border border-white/10 md:min-w-0"
           style={{ flex: `${ratios[i] || 1} 1 0%` }}
         >
-          <img
+          <SafeImage
             src={src}
             alt=""
             loading="lazy"
+            sizes="(max-width: 767px) 100vw, 700px"
             className="w-full h-auto block"
             onLoad={(e) => {
               const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
@@ -1544,7 +1630,8 @@ const useImageShapes = (urls) => {
     urls.forEach((u) => {
       const im = new Image();
       im.onload = () => { if (alive && im.naturalWidth) setShapes((s) => (s[u] ? s : { ...s, [u]: im.naturalWidth / im.naturalHeight })); };
-      im.src = u;
+      // Only the shape is needed, so measure a small copy instead of the full-size file
+      im.src = canOptimize(u) ? cdnImage(u, 320) : u;
     });
     return () => { alive = false; };
   }, [key]);
@@ -1627,9 +1714,9 @@ const ProjectDetailPage = ({ project, onBack, onAllProjects, onSelectProject }) 
           <div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-6 text-sm seq" style={{ '--d': '420ms' }}>
               <div><div className="text-white/40 uppercase tracking-widest mb-1">Client</div><div className="font-medium">{project.client}</div></div>
-              <div><div className="text-white/40 uppercase tracking-widest mb-1">Year</div><div className="font-medium">{project.year}</div></div>
+              {project.year && <div><div className="text-white/40 uppercase tracking-widest mb-1">Year</div><div className="font-medium">{project.year}</div></div>}
               {project.industry && <div><div className="text-white/40 uppercase tracking-widest mb-1">Industry</div><div className="font-medium">{project.industry}</div></div>}
-              {project.services && <div><div className="text-white/40 uppercase tracking-widest mb-1">Services</div><div className="font-medium">{project.services.join(', ')}</div></div>}
+              {project.services?.length > 0 && <div><div className="text-white/40 uppercase tracking-widest mb-1">Services</div><div className="font-medium">{project.services.join(', ')}</div></div>}
             </div>
           </div>
         </div>
@@ -1868,11 +1955,29 @@ const encodeForNetlify = (formData) => {
   return params.toString();
 };
 
+// Shown right above the send button, so a failed send is never missed.
+const FormError = ({ children }) => (
+  <p role="alert" className="text-red-400 text-sm leading-relaxed">
+    {children || <>That didn't send. Please try again, or email us at <a className="underline" href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>.</>}
+  </p>
+);
+
+// Netlify Forms accepts one file per field and 8MB per submission, so each chosen
+// file goes in its own field (all listed in the hidden form in index.html).
+const FILE_FIELDS = ['attachments', 'attachments2', 'attachments3', 'attachments4', 'attachments5'];
+const MAX_UPLOAD = 7.5 * 1024 * 1024; // leaves room for the rest of the form
+const FORM_SERVICES = ['motion', 'brand', 'event', 'music', 'campaign', 'other'];
+
 const StartProjectPage = ({ onBack, onHome }) => {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [fileError, setFileError] = useState('');
   const [fileNames, setFileNames] = useState([]);
-  const [selectedService, setSelectedService] = useState('');
+  const [selectedService, setSelectedService] = useState(() => {
+    const wanted = new URLSearchParams(window.location.search).get('service');
+    return FORM_SERVICES.includes(wanted) ? wanted : '';
+  });
   const [budget, setBudget] = useState('');
   const [showBrandFormModal, setShowBrandFormModal] = useState(false);
 
@@ -1882,13 +1987,28 @@ const StartProjectPage = ({ onBack, onHome }) => {
     // urlencoded helper below — file inputs can't be represented as a
     // urlencoded string, and letting fetch set its own Content-Type header
     // (with the correct multipart boundary) is required for uploads to work.
+    if (sending || fileError) return;
     const formData = new FormData(e.target);
+    const files = formData.getAll('attachments').filter((f) => f.size > 0);
+    formData.delete('attachments');
+    files.forEach((f, i) => formData.append(FILE_FIELDS[i], f));
+    setSending(true);
+    setError(false);
     fetch('/', {
       method: 'POST',
       body: formData,
     })
-      .then(() => setSubmitted(true))
-      .catch(() => setError(true));
+      .then((r) => { if (!r.ok) throw new Error(`Form returned ${r.status}`); setSubmitted(true); window.scrollTo(0, 0); })
+      .catch(() => setError(true))
+      .finally(() => setSending(false));
+  };
+
+  const pickFiles = (e) => {
+    const files = Array.from(e.target.files || []);
+    setFileNames(files.map((f) => f.name));
+    if (files.length > FILE_FIELDS.length) setFileError(`Please choose up to ${FILE_FIELDS.length} files.`);
+    else if (files.reduce((sum, f) => sum + f.size, 0) > MAX_UPLOAD) setFileError('These files are over 7.5MB together. Choose smaller ones, or paste a Google Drive or WeTransfer link in the description.');
+    else setFileError('');
   };
 
 
@@ -1912,8 +2032,6 @@ const StartProjectPage = ({ onBack, onHome }) => {
       <h1 className="text-5xl md:text-6xl font-bold tracking-tight mb-4"><span className="seq-mask"><span style={{ '--d': '100ms' }}>Start a Project</span></span></h1>
       <p className="text-white/60 text-lg mb-12 seq" style={{ '--d': '320ms' }}>Fill out the details below to give us an understanding of your needs. The more information, the better.</p>
 
-      {error && <p className="text-red-400 mb-6">Something went wrong sending your brief — please try again or email us directly.</p>}
-
       <form name="project-brief" data-netlify="true" netlify-honeypot="bot-field" onSubmit={handleSubmit} className="space-y-12 seq" style={{ '--form-input-bg': COLORS.formInputBg, '--form-focus-border': COLORS.formInputFocusBorder }}>
         <input type="hidden" name="form-name" value="project-brief" />
         <p className="hidden"><label>Don't fill this out: <input name="bot-field" /></label></p>
@@ -1921,10 +2039,10 @@ const StartProjectPage = ({ onBack, onHome }) => {
         <div className="space-y-6">
           <h3 className="text-2xl font-semibold border-b border-white/10 pb-4">01. Personal Information</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div><label className="block text-sm font-medium text-white/70 mb-2">Full Name</label><input required name="fullName" type="text" className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors" /></div>
-            <div><label className="block text-sm font-medium text-white/70 mb-2">Company / Organization</label><input name="company" type="text" className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors" /></div>
-            <div><label className="block text-sm font-medium text-white/70 mb-2">Email Address</label><input required name="email" type="email" className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors" /></div>
-            <div><label className="block text-sm font-medium text-white/70 mb-2">Phone Number</label><input name="phone" type="tel" className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors" /></div>
+            <div><label htmlFor="f-fullName" className="block text-sm font-medium text-white/70 mb-2">Full Name</label><input id="f-fullName" required name="fullName" type="text" className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors" /></div>
+            <div><label htmlFor="f-company" className="block text-sm font-medium text-white/70 mb-2">Company / Organization</label><input id="f-company" name="company" type="text" className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors" /></div>
+            <div><label htmlFor="f-email" className="block text-sm font-medium text-white/70 mb-2">Email Address</label><input id="f-email" required name="email" type="email" className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors" /></div>
+            <div><label htmlFor="f-phone" className="block text-sm font-medium text-white/70 mb-2">Phone Number</label><input id="f-phone" name="phone" type="tel" className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors" /></div>
           </div>
         </div>
 
@@ -1932,8 +2050,8 @@ const StartProjectPage = ({ onBack, onHome }) => {
           <h3 className="text-2xl font-semibold border-b border-white/10 pb-4">02. Project Details</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-medium text-white/70 mb-2">Primary Service Needed</label>
-              <select required name="service" onChange={(e) => { setSelectedService(e.target.value); if (e.target.value === 'brand' && budget === '<500') setBudget(''); }} className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors appearance-none">
+              <label htmlFor="f-service" className="block text-sm font-medium text-white/70 mb-2">Primary Service Needed</label>
+              <select id="f-service" required name="service" value={selectedService} onChange={(e) => { setSelectedService(e.target.value); if (e.target.value === 'brand' && budget === '<500') setBudget(''); }} className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors appearance-none">
                 <option value="">Select a service...</option>
                 <option value="motion">Motion Design / Reels</option>
                 <option value="brand">Brand Identity</option>
@@ -1955,8 +2073,8 @@ const StartProjectPage = ({ onBack, onHome }) => {
               )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-white/70 mb-2">Estimated Budget Range</label>
-              <select name="budget" value={budget} onChange={(e) => setBudget(e.target.value)} className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors appearance-none">
+              <label htmlFor="f-budget" className="block text-sm font-medium text-white/70 mb-2">Estimated Budget Range</label>
+              <select id="f-budget" name="budget" value={budget} onChange={(e) => setBudget(e.target.value)} className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors appearance-none">
                 <option value="">Select budget...</option>
                 <option value="<500" disabled={selectedService === 'brand'} style={selectedService === 'brand' ? { color: '#6b7280', textDecoration: 'line-through' } : undefined}>Less than $500{selectedService === 'brand' ? ' (not available for Brand Identity)' : ''}</option>
                 <option value="500-1000">$500 – $1,000</option>
@@ -1967,8 +2085,8 @@ const StartProjectPage = ({ onBack, onHome }) => {
               </select>
             </div>
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-white/70 mb-2">Project Description</label>
-              <textarea required name="description" rows={5} placeholder="Tell us about the project goals, target audience, and specific deliverables..." className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors"></textarea>
+              <label htmlFor="f-description" className="block text-sm font-medium text-white/70 mb-2">Project Description</label>
+              <textarea id="f-description" required name="description" rows={5} placeholder="Tell us about the project goals, target audience, and specific deliverables..." className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors"></textarea>
             </div>
           </div>
         </div>
@@ -1981,7 +2099,7 @@ const StartProjectPage = ({ onBack, onHome }) => {
               {fileNames.length > 0 ? (
                 <span className="text-white">{fileNames.join(', ')}</span>
               ) : (
-                <span>Click to attach files (briefs, references, mockups — up to 10MB total)</span>
+                <span>Click to attach files (briefs, references, mockups — up to 5 files, 7.5MB total)</span>
               )}
               <input
                 id="attachments"
@@ -1989,9 +2107,10 @@ const StartProjectPage = ({ onBack, onHome }) => {
                 name="attachments"
                 multiple
                 className="hidden"
-                onChange={(e) => setFileNames(Array.from(e.target.files || []).map(f => f.name))}
+                onChange={pickFiles}
               />
             </label>
+            {fileError && <div className="mt-3"><FormError>{fileError}</FormError></div>}
           </div>
           <div>
             <label className="block text-sm font-medium text-white/70 mb-2">Preferred Contact Method</label>
@@ -2002,7 +2121,8 @@ const StartProjectPage = ({ onBack, onHome }) => {
           </div>
         </div>
 
-        <button type="submit" className="w-full py-5 rounded-[4px] font-bold text-lg tracking-wide hover:opacity-90 transition-opacity text-white" style={{ backgroundImage: `linear-gradient(to right, ${COLORS.startFormSubmitGradientFrom}, ${COLORS.startFormSubmitGradientVia}, ${COLORS.startFormSubmitGradientTo})` }}>Submit Project Brief</button>
+        {error && <FormError />}
+        <button type="submit" disabled={sending} className="w-full py-5 rounded-[4px] font-bold text-lg tracking-wide hover:opacity-90 disabled:opacity-60 disabled:cursor-wait transition-opacity text-white" style={{ backgroundImage: `linear-gradient(to right, ${COLORS.startFormSubmitGradientFrom}, ${COLORS.startFormSubmitGradientVia}, ${COLORS.startFormSubmitGradientTo})` }}>{sending ? 'Sending…' : 'Submit Project Brief'}</button>
       </form>
 
       <AnimatePresence>
@@ -2052,17 +2172,22 @@ const StartProjectPage = ({ onBack, onHome }) => {
 const ContactPage = ({ onBack }) => {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState(false);
+  const [sending, setSending] = useState(false);
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (sending) return;
     const formData = new FormData(e.target);
+    setSending(true);
+    setError(false);
     fetch('/', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: encodeForNetlify(formData),
     })
-      .then(() => setSent(true))
-      .catch(() => setError(true));
+      .then((r) => { if (!r.ok) throw new Error(`Form returned ${r.status}`); setSent(true); })
+      .catch(() => setError(true))
+      .finally(() => setSending(false));
   };
 
 
@@ -2077,12 +2202,12 @@ const ContactPage = ({ onBack }) => {
         <div className="space-y-8">
           <div>
             <div className="text-sm font-medium text-white/40 uppercase tracking-widest mb-1">Email</div>
-            <a href={`mailto:${SITE.contactEmail}`} className="text-2xl font-light transition-colors hover:text-[var(--contact-email-hover)]" style={{ '--contact-email-hover': COLORS.contactEmailHover }}>{SITE.contactEmail}</a>
+            <a href={`mailto:${SITE.contactEmail}`} className="text-xl md:text-2xl font-light transition-colors hover:text-[var(--contact-email-hover)]" style={{ '--contact-email-hover': COLORS.contactEmailHover }}>{SITE.contactEmail}</a>
           </div>
           <div>
             <div className="text-sm font-medium text-white/40 uppercase tracking-widest mb-1">Social</div>
             <div className="flex gap-4 mt-2" style={{ '--contact-icon-hover': COLORS.contactSocialIconHoverBg }}>
-              {SOCIAL_LINKS.map(({ key, label, Icon }) => (
+              {SOCIAL_LINKS.filter(({ key }) => socialUrl(key)).map(({ key, label, Icon }) => (
                 <SocialLink key={key} href={socialUrl(key)} aria-label={label} className="w-10 h-10 rounded-full flex items-center justify-center transition-colors hover:bg-[var(--contact-icon-hover)]" style={{ backgroundColor: COLORS.contactSocialIconBg }}><Icon size={18} /></SocialLink>
               ))}
             </div>
@@ -2102,12 +2227,12 @@ const ContactPage = ({ onBack }) => {
           <form name="contact" data-netlify="true" netlify-honeypot="bot-field" onSubmit={handleSubmit} className="space-y-6" style={{ '--form-input-bg': COLORS.formInputBg, '--form-focus-border': COLORS.formInputFocusBorder }}>
             <input type="hidden" name="form-name" value="contact" />
             <p className="hidden"><label>Don't fill this out: <input name="bot-field" /></label></p>
-            {error && <p className="text-red-400 text-sm">Something went wrong — please try again or email us directly.</p>}
-            <div><label className="block text-sm font-medium text-white/70 mb-2">Name</label><input required name="name" type="text" className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors" /></div>
-            <div><label className="block text-sm font-medium text-white/70 mb-2">Email</label><input required name="email" type="email" className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors" /></div>
-            <div><label className="block text-sm font-medium text-white/70 mb-2">Subject</label><input required name="subject" type="text" className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors" /></div>
-            <div><label className="block text-sm font-medium text-white/70 mb-2">Message</label><textarea required name="message" rows={4} className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors"></textarea></div>
-            <button type="submit" className="w-full py-4 text-black font-bold rounded-[4px] transition-colors bg-white hover:bg-[var(--send-hover)] hover:text-white" style={{ '--send-hover': COLORS.contactSendButtonHoverBg }}>Send Message</button>
+            <div><label htmlFor="f-name" className="block text-sm font-medium text-white/70 mb-2">Name</label><input id="f-name" required name="name" type="text" className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors" /></div>
+            <div><label htmlFor="f-email" className="block text-sm font-medium text-white/70 mb-2">Email</label><input id="f-email" required name="email" type="email" className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors" /></div>
+            <div><label htmlFor="f-subject" className="block text-sm font-medium text-white/70 mb-2">Subject</label><input id="f-subject" required name="subject" type="text" className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors" /></div>
+            <div><label htmlFor="f-message" className="block text-sm font-medium text-white/70 mb-2">Message</label><textarea id="f-message" required name="message" rows={4} className="w-full bg-[var(--form-input-bg)] border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-[var(--form-focus-border)] transition-colors"></textarea></div>
+            {error && <FormError />}
+            <button type="submit" disabled={sending} className="w-full py-4 disabled:opacity-60 disabled:cursor-wait text-black font-bold rounded-[4px] transition-colors bg-white hover:bg-[var(--send-hover)] hover:text-white" style={{ '--send-hover': COLORS.contactSendButtonHoverBg }}>{sending ? 'Sending…' : 'Send Message'}</button>
           </form>
         )}
       </div>
@@ -2187,7 +2312,10 @@ const App = () => {
       link.rel = 'icon';
       document.head.appendChild(link);
     }
-    link.href = Array.isArray(SITE.favicon) ? SITE.favicon[0] : SITE.favicon;
+    const icon = Array.isArray(SITE.favicon) ? SITE.favicon[0] : SITE.favicon;
+    // The uploaded icon can be hundreds of KB; a browser tab only needs a small copy
+    link.removeAttribute('type');
+    link.href = canOptimize(icon) ? `/.netlify/images?url=${encodeURIComponent(icon)}&w=96&fm=png` : icon;
   }, []);
 
   const applyLocation = (route, project = null, category = 'All') => {
@@ -2224,6 +2352,16 @@ const App = () => {
     if (slidesOpenedHere.current) { slidesOpenedHere.current = false; window.history.back(); return; }
     window.history.replaceState({ gb: true }, '', pathFor(currentRoute, selectedProject, workCategory));
     setSlidesProject(null);
+  };
+
+  // "Next project" inside the viewer: swap in place and update the address without
+  // adding a history step, so Close / Back still returns to where the visitor was.
+  const slidesList = PROJECTS.filter(opensAsSlides);
+  const nextSlides = slidesProject && slidesList.length > 1
+    ? slidesList[(slidesList.findIndex((p) => p.slug === slidesProject.slug) + 1) % slidesList.length] : null;
+  const showNextSlides = () => {
+    window.history.replaceState(window.history.state, '', pathFor('project', nextSlides));
+    setSlidesProject(nextSlides);
   };
 
   // Back / forward buttons: show whatever the address now says.
@@ -2263,6 +2401,7 @@ const App = () => {
   // so you never see the new page flash at the old scroll position.
   const pageKey = currentRoute === 'project' ? `project-${selectedProject?.slug || ''}`
     : currentRoute === 'work' ? `work-${workCategory}` : currentRoute;
+  const onWork = currentRoute === 'work';
   const firstPage = useRef(true);
   useLayoutEffect(() => {
     if (firstPage.current) { firstPage.current = false; return; }
@@ -2280,7 +2419,7 @@ const App = () => {
         <PageLink href="/" onNavigate={goHomeTop} aria-label="GB Studios home" className="cursor-pointer justify-self-start"><Logo variant="nav" /></PageLink>
 
         <div className="hidden md:flex items-center gap-8 text-sm font-medium" style={{ '--nav-active': COLORS.navLinkActive }}>
-          <PageLink href="/" onNavigate={() => navigate('home')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'home' ? 'text-[var(--nav-active)]' : ''}`}>Work</PageLink>
+          <PageLink href="/work" onNavigate={() => navigate('work')} className={`hover:text-[var(--nav-active)] transition-colors ${onWork ? 'text-[var(--nav-active)]' : ''}`}>Work</PageLink>
           <PageLink href="/about" onNavigate={() => navigate('about')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'about' ? 'text-[var(--nav-active)]' : ''}`}>About</PageLink>
           <PageLink href="/contact" onNavigate={() => navigate('contact')} className={`hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'contact' ? 'text-[var(--nav-active)]' : ''}`}>Contact</PageLink>
         </div>
@@ -2289,7 +2428,7 @@ const App = () => {
           <GradientCTA onClick={() => navigate('start')} className="px-6 py-3 min-w-[160px]" />
         </div>
 
-        <button className="md:hidden relative z-50" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+        <button className="md:hidden relative z-50" aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'} aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
           {mobileMenuOpen ? <X size={28} /> : <Menu size={28} />}
         </button>
       </div>
@@ -2298,7 +2437,7 @@ const App = () => {
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="fixed inset-0 z-40 flex flex-col items-end text-right justify-start pt-24 gap-0 px-8 text-2xl font-semibold" style={{ backgroundColor: COLORS.navMobileMenuBg, '--nav-active': COLORS.navLinkActive }}>
-            <PageLink href="/" onNavigate={() => navigate('home')} className={`block w-full py-5 text-right border-b border-white/15 hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'home' ? 'text-[var(--nav-active)]' : ''}`}>Work</PageLink>
+            <PageLink href="/work" onNavigate={() => navigate('work')} className={`block w-full py-5 text-right border-b border-white/15 hover:text-[var(--nav-active)] transition-colors ${onWork ? 'text-[var(--nav-active)]' : ''}`}>Work</PageLink>
             <PageLink href="/about" onNavigate={() => navigate('about')} className={`block w-full py-5 text-right border-b border-white/15 hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'about' ? 'text-[var(--nav-active)]' : ''}`}>About</PageLink>
             <PageLink href="/contact" onNavigate={() => navigate('contact')} className={`block w-full py-5 text-right hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'contact' ? 'text-[var(--nav-active)]' : ''}`}>Contact</PageLink>
             <GradientCTA onClick={() => navigate('start')} className="w-full px-8 py-4 text-center mt-1" />
@@ -2320,9 +2459,11 @@ const App = () => {
               <Hero onNavigate={navigate} />
               <BrandTicker />
               <WorkSection limit={6} onViewAll={(cat) => navigate('work', null, cat)} onProjectSelect={(p) => navigate('project', p)} />
+              <ServicesSection onSelect={(cat) => navigate('work', null, cat)} />
               <ProcessSection />
               <PushingBoundariesSection />
               <TestimonialsMarquee />
+              <ClosingCTA title="Got something coming up?" onStart={() => navigate('start')} />
             </>
           )}
           {currentRoute === 'work' && <WorkSection standalone initialCategory={workCategory} onProjectSelect={(p) => navigate('project', p)} />}
@@ -2331,7 +2472,9 @@ const App = () => {
           {currentRoute === 'start' && <StartProjectPage onBack={() => goBack('/')} onHome={() => navigate('home')} />}
           {currentRoute === 'contact' && <ContactPage onBack={() => goBack('/')} />}
         </div>
-        {['work', 'project', 'start'].includes(currentRoute) && <EndingBand />}
+        {currentRoute === 'work' && <ClosingCTA title="Like what you see?" onStart={() => navigate('start')} />}
+        {currentRoute === 'project' && <ClosingCTA title="Want something like this?" onStart={() => navigate('start', null, selectedProject?.category)} />}
+        {currentRoute === 'start' && <EndingBand />}
       </main>
 
       <footer
@@ -2351,11 +2494,13 @@ const App = () => {
               </ul>
             </div>
             <div>
-              <h4 className="font-semibold mb-4 md:mb-6">Social</h4>
+              <h4 className="font-semibold mb-4 md:mb-6">Connect</h4>
               <ul className="space-y-3 text-white/60">
-                {SOCIAL_LINKS.map(({ key, label }) => (
+                {SOCIAL_LINKS.filter(({ key }) => socialUrl(key)).map(({ key, label }) => (
                   <li key={key}><SocialLink href={socialUrl(key)} className="hover:text-white transition-colors">{label}</SocialLink></li>
                 ))}
+                {whatsappUrl() && <li><SocialLink href={whatsappUrl()} className="hover:text-white transition-colors">WhatsApp</SocialLink></li>}
+                {SITE.contactEmail && <li><a href={`mailto:${SITE.contactEmail}`} className="hover:text-white transition-colors">Email</a></li>}
               </ul>
             </div>
           </div>
@@ -2367,15 +2512,11 @@ const App = () => {
 
         <div className="order-3 w-full max-w-[1400px] mx-auto flex flex-col md:flex-row justify-between items-center mt-10 md:mt-0 pt-6 border-t border-white/10 text-xs md:text-sm text-white/40">
           <p>&copy; {new Date().getFullYear()} GB Studios. All rights reserved.</p>
-          <div className="flex gap-6 mt-4 md:mt-0">
-            <a href="#" className="hover:text-white transition-colors">Privacy Policy</a>
-            <a href="#" className="hover:text-white transition-colors">Terms of Service</a>
-          </div>
         </div>
       </footer>
-    <AnimatePresence>
-      {slidesProject && <SlideViewer key={slidesProject.slug} project={slidesProject} slides={getSlides(slidesProject)} onClose={closeSlides} />}
-    </AnimatePresence>
+      {/* No exit animation on purpose: after swapping projects inside the viewer it could wait
+          forever for a fade-out and leave the page locked. Closing is instant instead. */}
+      {slidesProject && <SlideViewer key="viewer" project={slidesProject} slides={getSlides(slidesProject)} onClose={closeSlides} nextProject={nextSlides} onNext={showNextSlides} onStart={() => navigate('start', null, slidesProject.category)} />}
     </div>
     </SlidesContext.Provider>
   );

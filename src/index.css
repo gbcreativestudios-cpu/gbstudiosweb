@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -13,6 +11,9 @@ h1, h2, h3, h4, h5, h6 {
   font-family: 'Inter', sans-serif;
   letter-spacing: -0.03em;
 }
+
+/* Visible outline for keyboard users only */
+:focus-visible { outline: 2px solid #3284EF; outline-offset: 3px; }
 
 ::-webkit-scrollbar { width: 10px; }
 ::-webkit-scrollbar-track { background: #050505; }
