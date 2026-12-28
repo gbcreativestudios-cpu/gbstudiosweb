@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, createContext, useContext } from 'react';
 import { motion, AnimatePresence, animate, useMotionValue, useSpring, useScroll, useTransform, useInView, useReducedMotion } from 'framer-motion';
 import {
-  ArrowRight, ArrowUpRight, Play, X, Menu, Instagram,
+  ArrowRight, ArrowUpRight, Play, X, Menu, Instagram, Mail,
   Twitter, Linkedin, CheckCircle2, ChevronLeft,
   Star, Quote, Layers, ChevronRight, UserRound, ChevronsDown
 } from 'lucide-react';
@@ -440,12 +440,11 @@ const ENDING_GRADIENT_SOFT = [
 const EndingBand = () => <div aria-hidden className="h-[429px] md:h-[640px]" style={{ background: ENDING_GRADIENT_SOFT }} />;
 
 // --- GLOBAL MEDIA HANDLER ---
-const UniversalMedia = ({ media, className, muted = true, loop = true, controls = false, autoPlayInView = true }) => {
+const UniversalMedia = ({ media, className, muted = true, loop = true, controls = false, autoPlayInView = true, loadNow = false }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { margin: "0px 0px 200px 0px" });
   const videoRef = useRef(null);
   const [videoFailed, setVideoFailed] = useState(false);
-
   useEffect(() => {
     if (autoPlayInView && videoRef.current) {
       if (isInView) videoRef.current.play().catch(() => {});
@@ -507,7 +506,7 @@ const UniversalMedia = ({ media, className, muted = true, loop = true, controls 
           controls={controls}
           playsInline
           poster={media.poster || undefined}
-          preload={media.poster ? 'auto' : 'metadata'}
+          preload={media.poster || loadNow ? 'auto' : 'metadata'}
           onError={() => setVideoFailed(true)}
         />
       </div>
@@ -559,17 +558,9 @@ const LightboxVideoPlayer = ({ video, onClose }) => {
 const Hero = ({ onNavigate }) => {
   const { scrollY } = useScroll();
   const reduce = useReducedMotion();
-  const mouse = useMouseEffects();
   const y = useTransform(scrollY, [0, 1000], reduce ? [0, 0] : [0, 300]);
-  // The headline lifts and fades as the page scrolls over the video
+  // The headline and buttons lift a little faster than the page (no fade)
   const textY = useTransform(scrollY, [0, 700], reduce ? [0, 0] : [0, -140]);
-  const textOpacity = useTransform(scrollY, [150, 620], reduce ? [1, 1] : [1, 0]);
-  // The sky shifts gently away from the mouse
-  const px = useMotionValue(0);
-  const py = useMotionValue(0);
-  const skyX = useSpring(px, { stiffness: 45, damping: 18 });
-  const skyY = useSpring(py, { stiffness: 45, damping: 18 });
-  const onMove = (e) => { px.set((e.clientX / window.innerWidth - 0.5) * -44); py.set((e.clientY / window.innerHeight - 0.5) * -30); };
   // No still frame: only the video shows, and it appears as soon as the connection allows.
   const heroMedia = { ...resolveHeroMedia(SITE.hero), poster: undefined };
 
@@ -586,11 +577,9 @@ const Hero = ({ onNavigate }) => {
   };
 
   return (
-    <section className="relative h-screen flex flex-col overflow-hidden" onPointerMove={mouse ? onMove : undefined}>
+    <section className="relative h-screen flex flex-col overflow-hidden">
       <motion.div style={{ y, backgroundColor: COLORS.pageBackground }} className="absolute inset-0 z-0">
-        <motion.div className="w-full h-full" style={mouse ? { x: skyX, y: skyY, scale: 1.07 } : undefined}>
-          <UniversalMedia media={heroMedia} className="w-full h-full object-cover opacity-90" autoPlayInView={true} />
-        </motion.div>
+        <UniversalMedia media={heroMedia} className="hero-media w-full h-full object-cover" autoPlayInView={true} loadNow />
       </motion.div>
 
       {/* Hero darkening overlay — controls text readability over the media.
@@ -599,7 +588,7 @@ const Hero = ({ onNavigate }) => {
           the hero, fading to fully transparent at the top. */}
       <div
         className="absolute inset-0 z-10 pointer-events-none"
-        style={{ background: `linear-gradient(to top, rgba(0,0,0,${HERO_DARKEN_BOTTOM}), rgba(0,0,0,0))` }}
+        style={{ background: `linear-gradient(to top, rgba(0,0,0,${HERO_DARKEN_BOTTOM}), rgba(0,0,0,0)), rgba(5,5,5,0.1)` }}
       />
       {/* Separate, second layer: fades to the site's dark background color
           right at the very bottom edge of the hero, so it blends into the
@@ -607,7 +596,7 @@ const Hero = ({ onNavigate }) => {
       <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#050505] via-transparent to-transparent pointer-events-none" />
 
       <div className={`relative z-20 px-6 w-full h-full max-w-page-pad mx-auto flex flex-col ${getAlignmentClasses(SITE.hero.alignment)}`}>
-        <motion.div className="max-w-4xl lg:max-w-none" style={{ y: textY, opacity: textOpacity }}>
+        <motion.div className="max-w-4xl lg:max-w-none" style={{ y: textY }}>
           <h1 className="text-5xl md:text-7xl lg:text-[4.5rem] lg:whitespace-nowrap font-bold tracking-tighter mb-4 leading-[1] text-white drop-shadow-xl">
             {SITE.hero.headline.split(' ').map((word, i) => (
               <React.Fragment key={i}>{i > 0 && ' '}<span className="word-mask"><span className="word-rise" style={{ '--d': `${200 + i * 110}ms` }}>{word}</span></span></React.Fragment>
@@ -1359,6 +1348,13 @@ const socialUrl = (key) => {
   if (/^https?:\/\//i.test(v)) return v;
   return SOCIAL_BASE[key] + v.replace(/^@/, '');
 };
+// The icon set has no WhatsApp logo
+const WhatsAppIcon = ({ size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.53.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.91-2.2-.24-.59-.49-.51-.67-.52l-.57-.01c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.06 2.87 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.42.25-.69.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35zM12.05 21.79h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88a9.83 9.83 0 0 1 9.88 9.89c0 5.45-4.44 9.88-9.88 9.88zm8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89a11.82 11.82 0 0 0-3.48-8.42z" />
+  </svg>
+);
+
 // WhatsApp: a local Nigerian number (0816...) becomes +234 816... for wa.me
 const whatsappUrl = () => {
   let d = String(SITE.socials?.whatsapp || '').replace(/\D/g, '');
@@ -1462,7 +1458,7 @@ const TestimonialsMarquee = () => {
 
   return (
     <section
-      className="py-12 md:py-32 text-white overflow-hidden relative"
+      className="min-h-screen md:min-h-0 flex flex-col justify-center md:block py-12 md:py-32 text-white overflow-hidden relative"
       style={useImage
         ? { backgroundColor: '#8d3a82', backgroundImage: `url("${SITE.reviews.bg_image}"), ${REVIEWS_PLACEHOLDER}`, backgroundSize: 'cover', backgroundPosition: 'center' }
         : { backgroundColor: COLORS.testimonialsSectionBg }}
@@ -1470,7 +1466,7 @@ const TestimonialsMarquee = () => {
       {useImage
         ? <div className="absolute inset-0 bg-black/10" />
         : <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 mix-blend-overlay"></div>}
-      <div className="max-w-page-pad mx-auto px-6 relative z-30 mb-6 md:mb-16 flex justify-between items-end">
+      <div className="w-full max-w-page-pad mx-auto px-6 relative z-30 mb-8 md:mb-16 flex justify-between items-end">
         <h2 className="text-4xl md:text-5xl font-bold tracking-tight text-white">What Our<br className="md:hidden" /> Clients Say</h2>
       </div>
       {useImage && (() => {
@@ -1480,7 +1476,7 @@ const TestimonialsMarquee = () => {
           backgroundImage: `linear-gradient(rgba(0,0,0,.1), rgba(0,0,0,.1)), url("${SITE.reviews.bg_image}"), ${REVIEWS_PLACEHOLDER}`,
           backgroundSize: 'cover', backgroundPosition: 'center', WebkitMaskImage: m, maskImage: m }} />;
       })()}
-      <div className="max-w-page-pad mx-auto px-6 relative z-10">
+      <div className="w-full max-w-page-pad mx-auto px-6 relative z-10">
         {phone ? <ReviewSlider /> : (
         <div className="overflow-hidden flex" style={useImage ? undefined : FADE_MASK}>
           <motion.div animate={{ x: ["0%", "-50%"] }} transition={{ ease: "linear", duration: 40, repeat: Infinity }} className="flex gap-8 min-w-max">
@@ -2002,9 +1998,9 @@ const AboutPage = ({ onNavigate }) => {
         {aboutMedia && (
           <>
             <motion.div className="absolute inset-0 z-0" style={{ y: aboutY, scale: 1.06 }}>
-              <UniversalMedia media={aboutMedia} className="w-full h-full object-cover opacity-90" autoPlayInView={true} />
+              <UniversalMedia media={aboutMedia} className="hero-media w-full h-full object-cover" autoPlayInView={true} loadNow />
             </motion.div>
-            <div className="absolute inset-0 z-10 pointer-events-none" style={{ background: `linear-gradient(to top, ${COLORS.aboutPageBg} 0%, rgba(5,5,5,0.72) 38%, rgba(0,0,0,0.12) 100%)` }} />
+            <div className="absolute inset-0 z-10 pointer-events-none" style={{ background: `linear-gradient(to top, ${COLORS.aboutPageBg} 0%, rgba(5,5,5,0.72) 38%, rgba(0,0,0,0.12) 100%), rgba(10,10,10,0.1)` }} />
           </>
         )}
         <div className="relative z-20 w-full max-w-page mx-auto grid md:grid-cols-12 gap-x-6 gap-y-7 items-end">
@@ -2582,12 +2578,27 @@ const App = () => {
 
       <AnimatePresence>
         {mobileMenuOpen && (
-          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="fixed inset-0 z-40 flex flex-col items-end text-right justify-start pt-24 gap-0 px-8 text-2xl font-semibold" style={{ backgroundColor: COLORS.navMobileMenuBg, '--nav-active': COLORS.navLinkActive }}>
+          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="fixed inset-x-0 top-0 h-[100dvh] overflow-y-auto z-40 flex flex-col items-end text-right justify-start pt-24 pb-[calc(2rem+env(safe-area-inset-bottom))] gap-0 px-8 text-2xl font-semibold" style={{ backgroundColor: COLORS.navMobileMenuBg, '--nav-active': COLORS.navLinkActive }}>
             <PageLink href="/" onNavigate={goHomeTop} className={`block w-full py-5 text-right border-b border-white/15 hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'home' ? 'text-[var(--nav-active)]' : ''}`}>Home</PageLink>
             <PageLink href="/work" onNavigate={() => navigate('work')} className={`block w-full py-5 text-right border-b border-white/15 hover:text-[var(--nav-active)] transition-colors ${onWork ? 'text-[var(--nav-active)]' : ''}`}>Work</PageLink>
             <PageLink href="/about" onNavigate={() => navigate('about')} className={`block w-full py-5 text-right border-b border-white/15 hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'about' ? 'text-[var(--nav-active)]' : ''}`}>About</PageLink>
             <PageLink href="/contact" onNavigate={() => navigate('contact')} className={`block w-full py-5 text-right hover:text-[var(--nav-active)] transition-colors ${currentRoute === 'contact' ? 'text-[var(--nav-active)]' : ''}`}>Contact</PageLink>
-            <GradientCTA onClick={() => navigate('start')} className="w-full px-8 py-4 text-center mt-1" />
+            {/* Pushed to the bottom of the screen, within thumb reach */}
+            <div className="w-full mt-auto pt-10">
+              <GradientCTA onClick={() => navigate('start')} className="w-full px-8 py-4 text-center" />
+              <div className="flex justify-start gap-2.5 mt-5">
+                {[
+                  ...SOCIAL_LINKS.map(({ key, label, Icon }) => ({ label, Icon, href: socialUrl(key) })),
+                  { label: 'WhatsApp', Icon: WhatsAppIcon, href: whatsappUrl() },
+                  { label: 'Email', Icon: Mail, href: SITE.contactEmail && `mailto:${SITE.contactEmail}` },
+                ].filter(({ href }) => href).map(({ label, Icon, href }) => (
+                  <a key={label} href={href} aria-label={label} {...(href.startsWith('mailto:') ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+                    className="w-10 h-10 rounded-full border border-white/15 bg-white/5 flex items-center justify-center text-white/80 active:bg-white/15 hover:text-white transition-colors">
+                    <Icon size={17} />
+                  </a>
+                ))}
+              </div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
