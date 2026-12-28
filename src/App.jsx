@@ -440,55 +440,17 @@ const ENDING_GRADIENT_SOFT = [
 const EndingBand = () => <div aria-hidden className="h-[429px] md:h-[640px]" style={{ background: ENDING_GRADIENT_SOFT }} />;
 
 // --- GLOBAL MEDIA HANDLER ---
-// How far the video has loaded without a gap from where it is now. (Browsers fetch the
-// end of the file early, so the last loaded piece says nothing about the middle.)
-const loadedUpTo = (v) => {
-  for (let i = 0; i < v.buffered.length; i++) {
-    if (v.buffered.start(i) <= v.currentTime + 0.1 && v.buffered.end(i) >= v.currentTime) return v.buffered.end(i);
-  }
-  return v.currentTime;
-};
-const UniversalMedia = ({ media, className, muted = true, loop = true, controls = false, autoPlayInView = true, waitForBuffer = false }) => {
+const UniversalMedia = ({ media, className, muted = true, loop = true, controls = false, autoPlayInView = true, loadNow = false }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { margin: "0px 0px 200px 0px" });
   const videoRef = useRef(null);
   const [videoFailed, setVideoFailed] = useState(false);
-  // waitForBuffer: on a slow connection, hold the picture until the rest can load
-  // faster than it plays, instead of starting early and stuttering.
-  const [ready, setReady] = useState(!waitForBuffer);
-
-  useEffect(() => {
-    if (!waitForBuffer || ready) return;
-    const began = performance.now();
-    let from = null;
-    const id = setInterval(() => {
-      const v = videoRef.current;
-      if (!v) return;
-      const waited = (performance.now() - began) / 1000;
-      const loaded = loadedUpTo(v);
-      if (from === null) from = loaded < v.duration ? loaded : 0;
-      const left = v.duration - loaded; // NaN until the length is known. Busy scenes load slower, hence the 0.5 below
-      const speed = (loaded - from) / waited; // seconds of video loaded per second
-      const canFinish = left < 0.3 || (speed > 0 && left / speed < (v.duration - v.currentTime) * 0.5);
-      // Some phones load nothing more until play() is called
-      const idle = waited > 1 && v.networkState !== v.NETWORK_LOADING;
-      if (canFinish || idle || waited > 30) setReady(true);
-    }, 200);
-    return () => clearInterval(id);
-  }, [waitForBuffer, ready]);
-
-  // Ran out of video half way (the connection got slower): load a proper stretch again
-  const onStall = () => {
-    const v = videoRef.current;
-    if (v && v.currentTime > 0.5 && loadedUpTo(v) < v.duration - 0.5) setReady(false);
-  };
-
   useEffect(() => {
     if (autoPlayInView && videoRef.current) {
-      if (isInView && ready) videoRef.current.play().catch(() => {});
+      if (isInView) videoRef.current.play().catch(() => {});
       else videoRef.current.pause();
     }
-  }, [isInView, autoPlayInView, ready]);
+  }, [isInView, autoPlayInView]);
 
   if (!media || !media.url) return null;
 
@@ -544,8 +506,7 @@ const UniversalMedia = ({ media, className, muted = true, loop = true, controls 
           controls={controls}
           playsInline
           poster={media.poster || undefined}
-          preload={media.poster || waitForBuffer ? 'auto' : 'metadata'}
-          onWaiting={waitForBuffer ? onStall : undefined}
+          preload={media.poster || loadNow ? 'auto' : 'metadata'}
           onError={() => setVideoFailed(true)}
         />
       </div>
@@ -618,7 +579,7 @@ const Hero = ({ onNavigate }) => {
   return (
     <section className="relative h-screen flex flex-col overflow-hidden">
       <motion.div style={{ y, backgroundColor: COLORS.pageBackground }} className="absolute inset-0 z-0">
-        <UniversalMedia media={heroMedia} className="hero-media w-full h-full object-cover" autoPlayInView={true} waitForBuffer />
+        <UniversalMedia media={heroMedia} className="hero-media w-full h-full object-cover" autoPlayInView={true} loadNow />
       </motion.div>
 
       {/* Hero darkening overlay — controls text readability over the media.
@@ -2037,7 +1998,7 @@ const AboutPage = ({ onNavigate }) => {
         {aboutMedia && (
           <>
             <motion.div className="absolute inset-0 z-0" style={{ y: aboutY, scale: 1.06 }}>
-              <UniversalMedia media={aboutMedia} className="hero-media w-full h-full object-cover" autoPlayInView={true} waitForBuffer />
+              <UniversalMedia media={aboutMedia} className="hero-media w-full h-full object-cover" autoPlayInView={true} loadNow />
             </motion.div>
             <div className="absolute inset-0 z-10 pointer-events-none" style={{ background: `linear-gradient(to top, ${COLORS.aboutPageBg} 0%, rgba(5,5,5,0.72) 38%, rgba(0,0,0,0.12) 100%), rgba(10,10,10,0.1)` }} />
           </>
