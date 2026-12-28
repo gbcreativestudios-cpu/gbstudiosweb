@@ -440,18 +440,55 @@ const ENDING_GRADIENT_SOFT = [
 const EndingBand = () => <div aria-hidden className="h-[429px] md:h-[640px]" style={{ background: ENDING_GRADIENT_SOFT }} />;
 
 // --- GLOBAL MEDIA HANDLER ---
-const UniversalMedia = ({ media, className, muted = true, loop = true, controls = false, autoPlayInView = true }) => {
+// How far the video has loaded without a gap from where it is now. (Browsers fetch the
+// end of the file early, so the last loaded piece says nothing about the middle.)
+const loadedUpTo = (v) => {
+  for (let i = 0; i < v.buffered.length; i++) {
+    if (v.buffered.start(i) <= v.currentTime + 0.1 && v.buffered.end(i) >= v.currentTime) return v.buffered.end(i);
+  }
+  return v.currentTime;
+};
+const UniversalMedia = ({ media, className, muted = true, loop = true, controls = false, autoPlayInView = true, waitForBuffer = false }) => {
   const ref = useRef(null);
   const isInView = useInView(ref, { margin: "0px 0px 200px 0px" });
   const videoRef = useRef(null);
   const [videoFailed, setVideoFailed] = useState(false);
+  // waitForBuffer: on a slow connection, hold the picture until the rest can load
+  // faster than it plays, instead of starting early and stuttering.
+  const [ready, setReady] = useState(!waitForBuffer);
+
+  useEffect(() => {
+    if (!waitForBuffer || ready) return;
+    const began = performance.now();
+    let from = null;
+    const id = setInterval(() => {
+      const v = videoRef.current;
+      if (!v) return;
+      const waited = (performance.now() - began) / 1000;
+      const loaded = loadedUpTo(v);
+      if (from === null) from = loaded < v.duration ? loaded : 0;
+      const left = v.duration - loaded; // NaN until the length is known. Busy scenes load slower, hence the 0.5 below
+      const speed = (loaded - from) / waited; // seconds of video loaded per second
+      const canFinish = left < 0.3 || (speed > 0 && left / speed < (v.duration - v.currentTime) * 0.5);
+      // Some phones load nothing more until play() is called
+      const idle = waited > 1 && v.networkState !== v.NETWORK_LOADING;
+      if (canFinish || idle || waited > 30) setReady(true);
+    }, 200);
+    return () => clearInterval(id);
+  }, [waitForBuffer, ready]);
+
+  // Ran out of video half way (the connection got slower): load a proper stretch again
+  const onStall = () => {
+    const v = videoRef.current;
+    if (v && v.currentTime > 0.5 && loadedUpTo(v) < v.duration - 0.5) setReady(false);
+  };
 
   useEffect(() => {
     if (autoPlayInView && videoRef.current) {
-      if (isInView) videoRef.current.play().catch(() => {});
+      if (isInView && ready) videoRef.current.play().catch(() => {});
       else videoRef.current.pause();
     }
-  }, [isInView, autoPlayInView]);
+  }, [isInView, autoPlayInView, ready]);
 
   if (!media || !media.url) return null;
 
@@ -507,7 +544,8 @@ const UniversalMedia = ({ media, className, muted = true, loop = true, controls 
           controls={controls}
           playsInline
           poster={media.poster || undefined}
-          preload={media.poster ? 'auto' : 'metadata'}
+          preload={media.poster || waitForBuffer ? 'auto' : 'metadata'}
+          onWaiting={waitForBuffer ? onStall : undefined}
           onError={() => setVideoFailed(true)}
         />
       </div>
@@ -559,16 +597,9 @@ const LightboxVideoPlayer = ({ video, onClose }) => {
 const Hero = ({ onNavigate }) => {
   const { scrollY } = useScroll();
   const reduce = useReducedMotion();
-  const mouse = useMouseEffects();
   const y = useTransform(scrollY, [0, 1000], reduce ? [0, 0] : [0, 300]);
   // The headline and buttons lift a little faster than the page (no fade)
   const textY = useTransform(scrollY, [0, 700], reduce ? [0, 0] : [0, -140]);
-  // The sky shifts gently away from the mouse
-  const px = useMotionValue(0);
-  const py = useMotionValue(0);
-  const skyX = useSpring(px, { stiffness: 45, damping: 18 });
-  const skyY = useSpring(py, { stiffness: 45, damping: 18 });
-  const onMove = (e) => { px.set((e.clientX / window.innerWidth - 0.5) * -44); py.set((e.clientY / window.innerHeight - 0.5) * -30); };
   // No still frame: only the video shows, and it appears as soon as the connection allows.
   const heroMedia = { ...resolveHeroMedia(SITE.hero), poster: undefined };
 
@@ -585,11 +616,9 @@ const Hero = ({ onNavigate }) => {
   };
 
   return (
-    <section className="relative h-screen flex flex-col overflow-hidden" onPointerMove={mouse ? onMove : undefined}>
+    <section className="relative h-screen flex flex-col overflow-hidden">
       <motion.div style={{ y, backgroundColor: COLORS.pageBackground }} className="absolute inset-0 z-0">
-        <motion.div className="w-full h-full" style={mouse ? { x: skyX, y: skyY, scale: 1.07 } : undefined}>
-          <UniversalMedia media={heroMedia} className="hero-media w-full h-full object-cover opacity-90" autoPlayInView={true} />
-        </motion.div>
+        <UniversalMedia media={heroMedia} className="hero-media w-full h-full object-cover" autoPlayInView={true} waitForBuffer />
       </motion.div>
 
       {/* Hero darkening overlay — controls text readability over the media.
@@ -598,7 +627,7 @@ const Hero = ({ onNavigate }) => {
           the hero, fading to fully transparent at the top. */}
       <div
         className="absolute inset-0 z-10 pointer-events-none"
-        style={{ background: `linear-gradient(to top, rgba(0,0,0,${HERO_DARKEN_BOTTOM}), rgba(0,0,0,0))` }}
+        style={{ background: `linear-gradient(to top, rgba(0,0,0,${HERO_DARKEN_BOTTOM}), rgba(0,0,0,0)), rgba(5,5,5,0.1)` }}
       />
       {/* Separate, second layer: fades to the site's dark background color
           right at the very bottom edge of the hero, so it blends into the
@@ -2008,9 +2037,9 @@ const AboutPage = ({ onNavigate }) => {
         {aboutMedia && (
           <>
             <motion.div className="absolute inset-0 z-0" style={{ y: aboutY, scale: 1.06 }}>
-              <UniversalMedia media={aboutMedia} className="hero-media w-full h-full object-cover opacity-90" autoPlayInView={true} />
+              <UniversalMedia media={aboutMedia} className="hero-media w-full h-full object-cover" autoPlayInView={true} waitForBuffer />
             </motion.div>
-            <div className="absolute inset-0 z-10 pointer-events-none" style={{ background: `linear-gradient(to top, ${COLORS.aboutPageBg} 0%, rgba(5,5,5,0.72) 38%, rgba(0,0,0,0.12) 100%)` }} />
+            <div className="absolute inset-0 z-10 pointer-events-none" style={{ background: `linear-gradient(to top, ${COLORS.aboutPageBg} 0%, rgba(5,5,5,0.72) 38%, rgba(0,0,0,0.12) 100%), rgba(10,10,10,0.1)` }} />
           </>
         )}
         <div className="relative z-20 w-full max-w-page mx-auto grid md:grid-cols-12 gap-x-6 gap-y-7 items-end">
