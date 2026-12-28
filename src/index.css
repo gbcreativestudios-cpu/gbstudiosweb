@@ -84,3 +84,14 @@ html.lenis, html.lenis body { height: auto; }
 .line-link:hover { background-size: 100% 1px; }
 
 @media (prefers-reduced-motion: reduce) { .word-rise, .viewer-in { animation: none; } }
+
+/* Phones: the hero video is a little shorter than the hero, so more of its width shows.
+   Its bottom edge fades into the dark background behind the text.
+   A smaller height shows more of the video's width; 100% is the full-height crop. */
+@media (max-width: 767px) and (orientation: portrait) {
+  video.hero-media {
+    height: 72%;
+    -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+  }
+}
